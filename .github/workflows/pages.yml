@@ -1,4 +1,4 @@
-name: Publish Reverse ICO
+name: Publish BidBrick
 on:
   push:
     branches: [main]

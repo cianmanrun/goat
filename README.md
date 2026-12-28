@@ -1,8 +1,10 @@
-# Reverse ICO
+# BidBrick
+
+**Every bid lays a brick.**
 
 [Open the marketplace](https://cianmanrun.github.io/goat/) · [Guide](https://cianmanrun.github.io/goat/guide/) · [Public record](https://github.com/cianmanrun/goat/tree/market-data)
 
-First the meme. Then the product. Developers propose products and existing communities compete to fund them. Inspired by [Anatoly Yakovenko's Reverse ICO idea](https://x.com/toly/status/1810289097849651667). Independent project. No official token has launched.
+First the meme. Then the product. Developers propose products and existing communities compete to fund them. Inspired by [Anatoly Yakovenko's Reverse ICO idea](https://x.com/toly/status/1810289097849651667). Independent project. The planned ticker is $BIDBRICK. The token has not launched.
 
 ## Use
 
@@ -27,6 +29,6 @@ Pages deploys on pushes to main via .github/workflows/pages.yml. The original ar
 
 ## Record processing
 
-Enable GitHub Issues and Actions. The market-data branch starts with market.json containing an empty array. The records workflow needs write access to that branch. Each qualifying issues.opened event is processed as data only by pages/record.mjs. No user-provided code runs. The protocol uses a fenced JSON object with reverseICO set to 1, event type t and payload d. Issue numbers determine order. GitHub numeric user IDs authorize actions. Timestamps determine bidding and offer expiry.
+Enable GitHub Issues and Actions. The market-data branch starts with market.json containing an empty array. The records workflow needs write access to that branch. Each qualifying issues.opened event is processed as data only by pages/record.mjs. No user-provided code runs. The protocol uses a fenced JSON object with bidbrick set to 1, event type t and payload d. Issue numbers determine order. GitHub numeric user IDs authorize actions. Timestamps determine bidding and offer expiry.
 
 The shared validator in market/core.mjs rejects duplicate active bids by the same account, self-bids, expired offers, unauthorized transitions and reused transaction signatures. The log stores normalized opening events. Editing, deleting or closing issues does not retract them. Use withdrawal, closure or termination events. Maintainers control the repository and can change records. Use Git history for review. Re-run failed jobs after dependencies are accepted. Monitor Actions and ledger growth, and migrate to an indexed backend before exceeding the GitHub file or bandwidth limits.

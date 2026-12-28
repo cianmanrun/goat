@@ -6,7 +6,7 @@ permissions:
   contents: write
 jobs:
   record:
-    if: startsWith(github.event.issue.title, '[RIC/') && github.event.issue.user.type == 'User'
+    if: (startsWith(github.event.issue.title, '[BidBrick/') || startsWith(github.event.issue.title, '[RIC/')) && github.event.issue.user.type == 'User'
     runs-on: ubuntu-latest
     timeout-minutes: 3
     steps:

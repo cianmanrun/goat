@@ -131,7 +131,8 @@ export function fromIssue(i){
   check(typeof i.body==='string'&&i.body.length<=6000,'Unexpected issue size.')
   const match=i.body?.trim().match(/^```json\s*([\s\S]+?)\s*```$/)
   check(match&&match[1].length<=5900,'Malformed record.')
-  const {reverseICO,t,d}=JSON.parse(match[1])
-  check(reverseICO===1&&i.title.startsWith('[RIC/'+t+'] '),'Unexpected format.')
+  const {bidbrick,reverseICO,t,d}=JSON.parse(match[1])
+  check((bidbrick===1&&i.title.startsWith('[BidBrick/'+t+'] '))||
+    (reverseICO===1&&i.title.startsWith('[RIC/'+t+'] ')),'Unexpected format.')
   return {id:i.number,uid:i.user.id,who:i.user.login,at:Date.parse(i.created_at),t,d:clean(t,d)}
 }

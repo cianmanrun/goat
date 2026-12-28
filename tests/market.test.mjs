@@ -15,6 +15,9 @@ test('public issue uses opening event identity, rejects malformed or spoofed rec
  const body='~~~json\n'+JSON.stringify({reverseICO:1,t:'project',d:{...project,uid:99}})+'\n~~~'
  const i={title:'[RIC/project] Test',user:{type:'User',id:1,login:'actor1'},body:body.replaceAll('~',String.fromCharCode(96)),created_at:new Date(now).toISOString(),number:1}
  assert.equal(fromIssue(i).uid,1)
+ const current={...i,title:'[BidBrick/project] Test',body:i.body.replace('reverseICO','bidbrick')}
+ assert.deepEqual(fromIssue(current),fromIssue(i))
+ assert.throws(()=>fromIssue({...current,title:i.title}))
  assert.equal(fromIssue(i).d.uid,undefined)
  for(const mod of [{body:''},{user:{type:'Bot'}},{title:'test'},{pull_request:{}}])assert.throws(()=>fromIssue({...i,...mod}))
 })

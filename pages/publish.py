@@ -18,12 +18,12 @@ def build():
     for path,title in routes.items():
         folder=out/path
         folder.mkdir(exist_ok=True)
-        html=template.replace('__BASE__','../' if path else './').replace('__PAGE__',path or 'home').replace('__TITLE__',title+' · Reverse ICO' if path else 'Reverse ICO')
+        html=template.replace('__BASE__','../' if path else './').replace('__PAGE__',path or 'home').replace('__TITLE__',title+' · BidBrick' if path else 'BidBrick')
         (folder/'index.html').write_text(html,encoding='utf8')
     aliases={'explore':'projects','launch':'post','register':'post','network':'communities','copies':'deliveries','leaderboard':'deliveries','how-it-works':'guide','mind':'guide','opt-out':'guide','admin':'workspace'}
     for old,new in aliases.items():
         (out/old).mkdir(exist_ok=True)
-        (out/old/'index.html').write_text(f'<!doctype html><title>Reverse ICO</title><meta http-equiv="refresh" content="0;url=../{new}/"><a href="../{new}/">Reverse ICO</a>',encoding='utf8')
+        (out/old/'index.html').write_text(f'<!doctype html><title>BidBrick</title><meta http-equiv="refresh" content="0;url=../{new}/"><a href="../{new}/">BidBrick</a>',encoding='utf8')
     (out/'.nojekyll').touch()
-    (out/'404.html').write_text('<!doctype html><title>Reverse ICO</title><body style="background:#141413;color:white;font:20px monospace;padding:8vw">This page is no longer available. <a style="color:#8fc0ff" href="/goat/">Open Reverse ICO</a>',encoding='utf8')
+    (out/'404.html').write_text('<!doctype html><title>BidBrick</title><body style="background:#141413;color:white;font:20px monospace;padding:8vw">This page is no longer available. <a style="color:#8fc0ff" href="/goat/">Open BidBrick</a>',encoding='utf8')
 if __name__=='__main__':build()

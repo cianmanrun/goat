@@ -1,1 +1,1 @@
-export const settings={name:"Reverse ICO",x:"",mint:"",repo:"cianmanrun/goat"}
+export const settings={name:"BidBrick",ticker:"BIDBRICK",x:"",mint:"",repo:"cianmanrun/goat"}

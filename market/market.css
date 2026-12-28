@@ -207,3 +207,28 @@ dl{margin-bottom:22px}
  .appbar .right{gap:4px}
 }
 @media(max-width:350px){.appbar{padding-inline:4px}.appbar .tool{padding-inline:3px;min-width:26px}}
+.draftHead{display:flex;align-items:baseline;justify-content:space-between;gap:6px 20px;flex-wrap:wrap;margin:22px 0 16px}
+.draftHead h3,.openTitle{font:16px var(--font-pixel);letter-spacing:0;color:var(--blue)}
+.openTitle{margin:20px 0 12px}
+.draftGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.draftCard{display:flex;flex-direction:column;background:var(--paper);border:1px solid var(--line)}
+.draftCard:hover,.draftCard:focus-within{border-color:#7a827f}
+.draftCard>a{display:flex;flex-direction:column;flex:1;padding:20px 20px 12px}
+.draftCard>.between{padding:12px 20px;border-top:1px dashed #41413d;font-size:14px}
+.draftCard>.between a:last-child{color:var(--ink)}
+.draftCard h3{margin:6px 0;font-size:23px;line-height:1.08}
+.draftCard>a:hover h3{color:var(--blue)}
+.draftTop,.draftStats{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.draftTop{min-height:86px}
+.draftArt{display:block;margin:0;color:var(--blue);white-space:pre;flex:none;font:11px/1.13 ui-monospace,Consolas,monospace;letter-spacing:0;overflow:visible}
+.draftCard p{font-size:15px;line-height:1.5;margin:12px 0 22px;flex:1}
+.draftStats{gap:3px 8px;flex-wrap:wrap}
+.draftStats b{font:600 15px var(--font-mono);letter-spacing:-.04em}
+.draftStats small{font-size:12px}
+.draftPage .draftArt{float:right;margin:8px 4% 12px 20px;font-size:19px}
+.draftPage .lead{display:flow-root}
+#edit .formend{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+#edit .formend .error{width:100%}
+@media(max-width:1080px){.draftGrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:720px){.draftGrid{grid-template-columns:minmax(0,1fr);gap:14px}.draftPage .draftArt{float:none;margin:0 0 22px;font-size:14px}}
+@media(max-width:415px){.draftCard>a{padding:14px 16px}.draftCard>.between{padding:12px 16px}.draftArt{font-size:10px}.draftCard h3{font-size:21px}.draftStats small{font-size:11px}}

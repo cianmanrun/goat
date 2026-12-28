@@ -3,7 +3,7 @@ from pathlib import Path
 import shutil, json, subprocess
 out=Path('_site')
 src=Path('market')
-routes={'':'Home','projects':'Projects','project':'Project','post':'Post a project','communities':'Communities','deliveries':'Deliveries','workspace':'Workspace','guide':'How it works','offer':'Make an offer'}
+routes={'':'Home','brief':'Project draft','projects':'Projects','project':'Project','post':'Post a project','communities':'Communities','deliveries':'Deliveries','workspace':'Workspace','guide':'How it works','offer':'Make an offer'}
 def build():
     # A clean staging directory prevents the old archive from leaking into production.
     if out.exists() and any(out.iterdir()):

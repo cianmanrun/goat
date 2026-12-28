@@ -1,3 +1,4 @@
+import {drafts,draftFor,seed,matchDrafts} from './briefs.mjs'
 import {choose,mount,initEditor,signReview,initPayment} from './wallet.mjs'
 import {watchContract} from './live.mjs'
 import {bill,drawBill,tracker,track} from './panels.mjs'
@@ -19,7 +20,7 @@ const sol=m=>ext('https://solscan.io/token/'+m,m.slice(0,6)+'…'+m.slice(-6))
 const openLink=n=>'project/?id='+n
 const icon='<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M18.9 2H22l-7.2 8.2L23.3 22h-6.7l-5.3-7.1L5.1 22H2l7.8-8.9L1.6 2h6.9l4.8 6.4L18.9 2zm-1.2 18h1.8L7.5 3.9h-2L17.7 20z"/></svg>'
 const nav=[['','Home'],['projects','Projects'],['post','Post a project'],['communities','Communities'],['deliveries','Deliveries'],['workspace','Workspace'],['guide','How it works']]
-const menu=nav.map(([path,label])=>'<a href="'+(path?path+'/':'./')+'" '+((path||'home')===page||path==='projects'&&['offer','project'].includes(page)?'aria-current="page"':'')+'>'+label+'</a>').join('')
+const menu=nav.map(([path,label])=>'<a href="'+(path?path+'/':'./')+'" '+((path||'home')===page||path==='projects'&&['offer','project','brief'].includes(page)?'aria-current="page"':'')+'>'+label+'</a>').join('')
 const actions={project:'Post a project',offer:'Make an offer',withdraw:'Withdraw offer',select:'Select offer',submit:'Submit work',revise:'Request changes',approve:'Approve work',payment:'Add transaction',dispute:'Flag incorrect payment',confirm:'Confirm receipt',cancel:'Close proposal',exit:'Report partnership ended',extend:'Reopen bidding'}
 const phases=['Open','Expired','Building','Review','Changes requested','Awaiting payment','Confirm receipt','Receipt flagged','Completed','Stopped','Closed']
 const order=['Post a proposal','Compare offers','Choose a partner','Deliver','Confirm payment']
@@ -265,8 +266,39 @@ function activity(){
  return current.length?'<div class="recent">'+current.map(e=>'<div class="between entry"><div><a class="link" href="'+openLink(e.d.project)+'">'+esc(prop(e.d.project).d.title)+'</a><p>'+({select:'Partner chosen',approve:'Work approved',submit:'Work submitted',confirm:'Receipt acknowledged'}[e.t])+' · '+esc(e.who)+'</p></div><small>'+utc(e.at)+' · '+source(e.id)+'</small></div>').join('')+'</div>':''
 }
 
+const currentDraft=draftFor(q.get('brief'))
+const draftKeyFor=d=>'brief:'+d.slug
+const draftPath=d=>'post/?brief='+d.slug
+const detailPath=d=>'brief/?brief='+d.slug
+const draftArt=d=>'<pre class="draftArt" aria-hidden="true">'+esc(d.art.join('\n'))+'</pre>'
+function draftGrid(rows=drafts){
+ if(!rows.length)return ''
+ const savedDrafts=get('drafts',{})
+ return '<div class="draftHead"><h3>BidBrick drafts</h3><small>Suggested budgets · No funding committed</small></div><div class="draftGrid">'+rows.map(d=>{
+  const path=detailPath(d)
+  return '<article class="draftCard"><a href="'+path+'"><div class="draftTop"><div><small>'+esc(d.category)+'</small><h3>'+esc(d.title)+'</h3></div>'+draftArt(d)+'</div><p>'+esc(d.summary)+'</p><div class="draftStats"><b>'+money(d.budget)+'</b><small>'+d.duration+' days · '+d.steps.length+' milestones</small></div></a><div class="between"><a class="link" href="'+path+'">View brief</a><a class="link" href="'+draftPath(d)+'">'+(savedDrafts[draftKeyFor(d)]?'Resume draft':'Use draft')+'</a></div></article>'
+ }).join('')+'</div>'
+}
+function brief(){
+ const d=currentDraft
+ if(!d)return scope('Project drafts','Draft unavailable','Select a brief from the project board.',btn('projects/','Browse projects'))
+ const isSaved=get('drafts',{})[draftKeyFor(d)]
+ return '<div class="wrap draftPage"><a href="projects/" class="link">All projects</a><div class="lead">'+draftArt(d)+'<div class="ey">BidBrick draft · '+esc(d.category)+'</div><h1>'+esc(d.title)+'</h1><p>'+esc(d.summary)+'</p><div class="go">'+btn(draftPath(d),isSaved?'Resume my draft':'Use this draft')+'<button type="button" class="btn" data-copy>Copy link</button></div></div>'+
+ metrics([['Suggested ask',money(d.budget)],['Build time',d.duration+' days'],['Offer window',d.window+' days'],['Milestones',d.steps.length]])+
+ '<div class="two"><div><h2>Project scope</h2><p class="pre">'+esc(d.scope)+'</p>'+
+ (d.source?'<p>'+ext('https://github.com/'+d.source,'Related GitHub discussion')+'</p><p>Independent proposal. The linked project has not pledged funding.</p>':'')+
+ '</div><div><h2>Acceptance tests</h2>'+d.steps.map((m,i)=>'<div class="entry"><small>0'+(i+1)+' · '+m.share+'% · '+money(d.budget*m.share/100)+'</small><p>'+esc(m.goal)+'</p></div>').join('')+'</div></div>'+
+ '<section><h2>Make this your proposal</h2><p>Change the scope, budget and dates. Add your portfolio, then verify your wallet and publish through GitHub. This draft cannot receive offers until you publish your own proposal.</p><div class="go">'+btn(draftPath(d),isSaved?'Resume my draft':'Use this draft')+btn('workspace/','Workspace',true)+'</div></section></div>'
+}
+function draftRow(k,x){
+ const d=draftFor(k.startsWith('brief:')?k.slice(6):'')
+ const isProject=!!d||k==='project'
+ const href=d?draftPath(d):isProject?'post/':'offer/?id='+Number(k.split(':')[1])
+ return '<div class="between entry"><a class="link" href="'+esc(href)+'">'+esc(x.title||x.community||'Untitled draft')+' · '+(isProject?'Proposal':'Offer')+'</a><button class="link" data-del="'+esc(k)+'">Delete draft</button></div>'
+}
+
 function home(){
- return '<div class="workshop"><canvas id="yard" tabindex="0" aria-label="ASCII tower crane above the BidBrick sign and pixel builder. Use the left and right arrows and press Space to drop the Solana coin onto the blue pad."></canvas><div class="intro"><div class="kicker">Reverse ICO marketplace</div><h1>First the meme.<br>Then the product.</h1><p>Developers pitch what they want to build. Meme communities compete to fund it. The developer chooses a partner.</p><div class="go">'+btn('post/','Post a project')+btn('projects/','Explore projects',true)+'</div><div class="origin">'+ext('https://x.com/toly/status/1810289097849651667','Inspired by @toly’s Reverse ICO idea')+'</div></div><div class="controls" role="group" aria-label="Crane game controls"><span id="playstatus" aria-live="polite">Drop the coin on the blue pad.</span><div><button data-crane="-10" aria-label="Left">←</button><button data-crane="10" aria-label="Right">→</button><button data-crane="drop">Drop</button><button id="pause">Pause</button></div></div></div><div class="how">'+tabrow()+'</div><div class="wrap home"><section><div class="subcap">Marketplace</div><div class="between"><h2>Open proposals</h2>'+btn('projects/','All projects',true)+'</div>'+meter()+'<div id="latest"></div></section>'+paths()+'<section><div class="subcap">Starter briefs</div><h2>What could you build?</h2><p>Starting points for your own proposal. These briefs have no sponsor attached.</p>'+ideas(3)+'</section>'+planner()+'<section><div class="subcap">Public records</div><h2>From offer to release</h2><div id="progress"></div></section><section><h2>Before you start</h2>'+faq(4)+'<div class="go">'+btn('guide/','Read the full guide',true)+'</div></section></div>'
+ return '<div class="workshop"><canvas id="yard" tabindex="0" aria-label="ASCII tower crane above the BidBrick sign and pixel builder. Use the left and right arrows and press Space to drop the Solana coin onto the blue pad."></canvas><div class="intro"><div class="kicker">Reverse ICO marketplace</div><h1>First the meme.<br>Then the product.</h1><p>Developers pitch what they want to build. Meme communities compete to fund it. The developer chooses a partner.</p><div class="go">'+btn('post/','Post a project')+btn('projects/','Explore projects',true)+'</div><div class="origin">'+ext('https://x.com/toly/status/1810289097849651667','Inspired by @toly’s Reverse ICO idea')+'</div></div><div class="controls" role="group" aria-label="Crane game controls"><span id="playstatus" aria-live="polite">Drop the coin on the blue pad.</span><div><button data-crane="-10" aria-label="Left">←</button><button data-crane="10" aria-label="Right">→</button><button data-crane="drop">Drop</button><button id="pause">Pause</button></div></div></div><div class="how">'+tabrow()+'</div><div class="wrap home"><section id="board"><div class="subcap">Marketplace</div><div class="between"><h2>Project board</h2>'+btn('projects/','All projects',true)+'</div>'+meter()+'<div id="latest"></div><div id="draftShowcase">'+draftGrid()+'</div></section>'+paths()+'<section><div class="subcap">Starter briefs</div><h2>What could you build?</h2><p>Starting points for your own proposal. These briefs have no sponsor attached.</p>'+ideas(3)+'</section>'+planner()+'<section><div class="subcap">Public records</div><h2>From offer to release</h2><div id="progress"></div></section><section><h2>Before you start</h2>'+faq(4)+'<div class="go">'+btn('guide/','Read the full guide',true)+'</div></section></div>'
 }
 function guide(){
  return scope('Field guide','How BidBrick works','A developer brings the idea. Existing communities compete to help make it real. No new coin is required.',
@@ -282,7 +314,7 @@ function card(p){
 function options(v){return v.map(x=>'<option>'+esc(x)+'</option>').join('')}
 function projects(){
  return scope('Marketplace','Projects','Compare developer proposals and find a product your community would actually use.',
- '<div class="between">'+pitch()+meter()+'</div><div class="filters"><input id="search" type="search" aria-label="Search projects" placeholder="Search title or builder"><select id="category" aria-label="Category"><option value="">All categories</option>'+options(categories)+'</select><select id="status" aria-label="Project status"><option value="">All stages</option>'+options(phases)+'</select><select id="sorting" aria-label="Sort by"><option>Newest first</option><option>Closing soon</option><option>Highest ask</option><option>Most offers</option></select></div><div id="results"></div><section><h2>Need an idea?</h2><p>Draft templates, separate from the project board.</p>'+ideas(3)+'</section>')
+ '<div class="between">'+pitch()+meter()+'</div><div class="filters"><input id="search" type="search" aria-label="Search projects" placeholder="Search projects or drafts"><select id="category" aria-label="Category"><option value="">All categories</option>'+options(categories)+'</select><select id="status" aria-label="Project status"><option value="">All stages</option>'+options([...phases,"Draft"])+'</select><select id="sorting" aria-label="Sort by"><option>Newest first</option><option>Closing soon</option><option>Highest ask</option><option>Most offers</option></select></div><div id="results"></div><div id="projectDrafts">'+draftGrid()+'</div><section><h2>Need an idea?</h2><p>Draft templates, separate from the project board.</p>'+ideas(3)+'</section>')
 }
 let current=1
 function paged(rows,zero){
@@ -297,7 +329,9 @@ function showRows(){
   const sort=$('#sorting').selectedIndex
   let matches=list.filter(p=> (!$('#category').value||p.d.category===$('#category').value)&&(!$('#status').value||state(p)===$('#status').value)&&[p.d.title,p.d.summary,p.who].join(' ').toLowerCase().includes(s))
   if(sort)matches.sort((a,b)=>sort===1?(state(a)==='Open'?a.until:Infinity)-(state(b)==='Open'?b.until:Infinity):sort===2?b.d.budget-a.d.budget:b.offers.length-a.offers.length)
-  $('#results').innerHTML=paged(matches.map(card),list.length?empty('No matches','Change your search, category or stage.','<button class="link" data-reset>Clear filters</button>'):empty('The board is open','Publish the first project and invite communities to make an offer.',pitch()))
+  const found=matchDrafts(s,$('#category').value,$('#status').value,sort)
+  $('#results').innerHTML=paged(matches.map(card),found.length?'':empty('No matches','Change your search, category or stage.','<button class="link" data-reset>Clear filters</button>'))
+  $('#projectDrafts').innerHTML=current===1?draftGrid(found):''
  }else if(page==='communities'){
   const groups=new Map()
   for(const p of list)for(const o of p.offers){
@@ -348,7 +382,7 @@ function workspace(){
 }
 function workspaceRows(){
  let drafts=get('drafts',{})
- $('#drafts').innerHTML=Object.entries(drafts).map(([k,x])=>'<div class="between entry"><a class="link" href="'+(k==='project'?'post/':'offer/?id='+Number(k.split(':')[1]))+'">'+esc(x.title||x.community||'Untitled draft')+' · '+(k==='project'?'Proposal':'Offer')+'</a><button class="link" data-del="'+esc(k)+'">Delete draft</button></div>').join('')||empty('No saved drafts','Start a proposal or make an offer and your changes will be saved here.',pitch())
+ $('#drafts').innerHTML=Object.entries(drafts).map(([k,x])=>draftRow(k,x)).join('')||empty('No saved drafts','Start a proposal or make an offer and your changes will be saved here.',pitch())
  $('#saved').innerHTML=saved.map(prop).filter(Boolean).map(card).join('')||'<p>Save a project from its detail page to follow the work here.</p>'
  const term=$('#handle').value.trim().replace(/^@/,'').toLowerCase()
  $('#account').innerHTML=term?list.filter(p=>p.history.some(e=>e.who.toLowerCase()===term)).map(card).join('')||'<p>No matching public records.</p>':''
@@ -356,8 +390,9 @@ function workspaceRows(){
 
 
 const dialog=$('#review')
-const draftKey=page==='post'?'project':'offer:'+id
-let replaceDraft=page==='post'&&(planSeed()||q.has('idea'))&&get('drafts',{}).project
+const fromBrief=page==='post'&&currentDraft
+const draftKey=page==='post'?(fromBrief?draftKeyFor(currentDraft):'project'):'offer:'+id
+let replaceDraft=page==='post'&&!fromBrief&&(planSeed()||q.has('idea'))&&get('drafts',{}).project
 function field(n,title,value='',type='text',max=100,min=1,hint=''){
  const v=esc(value),a=' required name="'+n+'" '+(type==='number'?'min="'+min+'" max="'+max+'" step="1"':'maxlength="'+max+'" minlength="'+min+'"')
  return '<label>'+title+(hint?'<small>'+hint+'</small>':'')+(type==='area'?'<textarea '+a+' rows="'+(max>500?6:3)+'">'+v+'</textarea>':'<input type="'+type+'" '+a+' value="'+v+'">')+'</label>'
@@ -371,7 +406,8 @@ function editor(p){
  const a=q.has('idea')?presets[Number(q.get('idea'))]:null
  const template=!!a&&!offer&&Array.isArray(a)
  if(template)d={title:a[0],category:a[1],summary:a[2],scope:a[3],steps:[{goal:a[4],share:40},{goal:a[5],share:60}]}
- if(!offer&&!template&&planSeed())d=planSeed()
+ if(!offer&&!template&&planSeed()&&!fromBrief)d=planSeed()
+ if(fromBrief)d=get('drafts',{})[draftKey]||seed(currentDraft)
  const body=offer?
  '<h2>Community details</h2>'+field('community','Community name',d.community,'text',52,2)+field('mint','Solana token mint',d.mint,'text',44,32,'Check the full address on Solscan before submitting.')+field('payer','Sponsor wallet on Solana',d.payer,'text',44,32,'Connect the wallet that will pay USDC. Standard single-signer wallets only.')+field('proof','Public mandate or governance vote',d.proof,'url',300,1,'Link to an HTTPS page showing who can speak for the community.')+'<h2>Grant terms</h2><div class="pair">'+field('amount','Grant in USDC',d.amount,'number',10000000)+field('valid','Valid for (days)',d.valid??14,'number',90)+'</div>'+field('terms','Conditions and support',d.terms,'area',750,15,'Describe treasury approval, rights, support and any conditions on payment.') :
  '<h2>01 / The proposal</h2>'+field('title','Project name',d.title,'text',72,5)+'<label>Category<select name="category">'+options(categories)+'</select></label>'+field('summary','One-sentence pitch',d.summary,'area',180,12,'Who will use this and what will they be able to do?')+field('scope','Scope and deliverables',d.scope,'area',1100,24,'Include your implementation plan, limitations, ownership and maintenance.')+field('work','Prior work or portfolio',d.work,'url',300,1,'Public HTTPS link to a demo, repository or previous release.')+field('recipient','Receiving wallet on Solana',d.recipient,'text',44,32,'Connect the wallet that will receive USDC. The address is public and locked after posting.')+'<h2>02 / Funding and dates</h2>'+field('budget','Requested grant in USDC',d.budget,'number',10000000,1,'Whole USDC. Communities may offer a different amount.')+'<div class="pair">'+field('duration','Build time (days)',d.duration??30,'number',365)+field('window','Bidding window (days)',d.window??14,'number',90)+'</div><h2>03 / Milestones</h2><p>Define one to five testable outcomes. Split the final grant across them.</p><div id="milestones">'+(d.steps||[{share:100}]).map(milestone).join('')+'</div><div class="between"><button type="button" class="link" data-add>Add milestone</button><b id="total"></b></div>'
@@ -407,13 +443,21 @@ function preview(save){
   }
   const ok=put('drafts',{...get('drafts',{}),[draftKey]:d})
   $('#saveinfo').textContent=ok?'Draft saved on this device.':'Draft could not be saved.'
-  if(ok&&(q.has('idea')||planSeed()))history.replaceState(null,'',location.pathname)
+  if(ok&&!fromBrief&&(q.has('idea')||planSeed()))history.replaceState(null,'',location.pathname)
  }
 }
 function initForm(){
  initEditor()
  const f=$('#edit')
- if(page==='post'&&!planSeed())f.elements.category.value=(q.has('idea')?presets[Number(q.get('idea'))]?.[1]:get('drafts',{}).project?.category)||categories[0]
+ if(fromBrief)f.elements.category.value=get('drafts',{})[draftKey]?.category||currentDraft.category
+ else if(page==='post'&&!planSeed())f.elements.category.value=(q.has('idea')?presets[Number(q.get('idea'))]?.[1]:get('drafts',{}).project?.category)||categories[0]
+ if(fromBrief){
+  const save=document.createElement('button')
+  save.type='button';save.className='btn';save.textContent='Save draft'
+  save.onclick=()=>preview(true)
+  f.querySelector('.formend').append(save)
+  $('#saveinfo').textContent=get('drafts',{})[draftKey]?'Draft restored.':'Editable BidBrick draft. Saved separately when you make changes.'
+ }
  f.oninput=()=>preview(true)
  f.onsubmit=e=>{e.preventDefault();preview(true);if(replaceDraft)return;if(!f.elements[page==='post'?'recipient':'payer'].value){choose();return}review(page==='post'?'project':'offer',capture(),f)}
  preview(false)
@@ -467,7 +511,8 @@ function manage(t,n){
 function paint(){
  if(page==='home'){
   let open=list.filter(p=>state(p)==='Open')
-  $('#latest').innerHTML=open.length?open.slice(0,4).map(card).join(''):empty('No open proposals','Bring your product idea to the board or browse the starter briefs below.',pitch())
+  $('#latest').innerHTML=open.length?'<h3 class="openTitle">Open proposals</h3>'+open.slice(0,4).map(card).join(''):list.slice(0,3).map(card).join('')
+  $('#draftShowcase').innerHTML=draftGrid(open.length>=3?drafts.slice(0,3):drafts)
   $('#progress').innerHTML=metrics([['Projects',list.length],['Offers',log.filter(e=>e.t==='offer').length],['Matched',list.filter(p=>p.chosen).length],['Completed',list.filter(p=>p.closed==='Completed').length]])+activity()+btn('deliveries/','Track deliveries',true)
  }else if(page==='workspace')workspaceRows()
  else if(['project','offer'].includes(page)){
@@ -486,7 +531,7 @@ function paint(){
 function syncLabel(s){if($('#sync'))$('#sync').textContent=s}
 let lastPhase='',freshStates=new Map()
 async function refresh(force=false){
- if(busy||page==='guide'||page==='post'||dialog.open)return
+ if(busy||page==='brief'||page==='guide'||page==='post'||dialog.open)return
  busy=true
  syncLabel('Reading public records…')
  let result
@@ -528,7 +573,7 @@ $('#foot').innerHTML='<div class="wrap"><div><a class="brand" href="./">'+pic+es
 mount(say)
 watchContract(cfg)
 $('.skip').href=location.pathname+location.search+'#main'
-main.innerHTML=({home,projects,guide,workspace,post:()=>editor(null),communities:()=>scope('Sponsors','Communities','See who has made an offer. Entries are grouped by self-reported Solana mint. Verify authority before accepting any offer.',meter()+'<div class="filters"><input id="search" type="search" aria-label="Find communities" placeholder="Community, mint or GitHub username"></div><div id="results"></div>'+planner()+'<section><h2>Representing a community</h2>'+checklist('sponsor','Prepare a funding decision')+'</section>'),deliveries:()=>scope('Public record','Deliveries','Follow selections, releases, reviews and reported payments. Totals include only receipts acknowledged by builders.',meter()+'<div class="filters"><input type="search" id="search" aria-label="Search deliveries" placeholder="Project, sponsor or builder"></div><div id="results"></div><section><h2>Review a milestone</h2>'+checklist('handoff','Acceptance checks')+checklist('receipt','Payment checks')+'</section>')})[page]?.()??'<div class="wrap">'+meter()+'</div>'
+main.innerHTML=({home,projects,guide,workspace,brief,post:()=>editor(null),communities:()=>scope('Sponsors','Communities','See who has made an offer. Entries are grouped by self-reported Solana mint. Verify authority before accepting any offer.',meter()+'<div class="filters"><input id="search" type="search" aria-label="Find communities" placeholder="Community, mint or GitHub username"></div><div id="results"></div>'+planner()+'<section><h2>Representing a community</h2>'+checklist('sponsor','Prepare a funding decision')+'</section>'),deliveries:()=>scope('Public record','Deliveries','Follow selections, releases, reviews and reported payments. Totals include only receipts acknowledged by builders.',meter()+'<div class="filters"><input type="search" id="search" aria-label="Search deliveries" placeholder="Project, sponsor or builder"></div><div id="results"></div><section><h2>Review a milestone</h2>'+checklist('handoff','Acceptance checks')+checklist('receipt','Payment checks')+'</section>')})[page]?.()??'<div class="wrap">'+meter()+'</div>'
 if($('#planner'))budget()
 if($('#steptext'))setStep(0)
 if(page==='post')initForm()
@@ -536,7 +581,7 @@ if(page==='workspace'){workspaceRows();track(cfg.repo)}
 if(page==='home')workshop()
 if(location.hash&&['guide','communities','home'].includes(page))document.getElementById(location.hash.slice(1))?.scrollIntoView()
 document.addEventListener('input',e=>{
- if(e.target.closest('.filters')&&ready&&page!=='workspace'){current=1;showRows()}
+ if(e.target.closest('.filters')&&(ready||page==='projects')&&page!=='workspace'){current=1;showRows()}
  if(e.target.id==='handle')workspaceRows()
 })
 function toggle(on){$('.menubar').classList.toggle('open',on);$('.menu').setAttribute('aria-expanded',String(on))}

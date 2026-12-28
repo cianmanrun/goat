@@ -50,7 +50,7 @@ export function verifyTransfer(tx,p,e){
 }
 export async function validate(e,p,rpc=mainnet){
  if(e.t==='payment'){
-  e.chain=await rpc(async call=>verifyTransfer(await call('getTransaction',e.d.sig,{...options,maxSupportedTransactionVersion:0}),p,e))
+  e.chain=await rpc(async call=>verifyTransfer(await call('getTransaction',e.d.sig,{...options,maxSupportedTransactionVersion:1}),p,e))
  }else if(e.t==='offer'||e.t==='project'){
   const wallet=e.t==='project'?e.d.recipient:e.d.payer
   requireThat(isAddress(wallet)&&!isOffCurveAddress(wallet)&&wallet!==SYSTEM,'Use a standard Solana owner wallet.')

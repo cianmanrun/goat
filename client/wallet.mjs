@@ -23,6 +23,7 @@ function reset(){
  sync()
 }
 function sync(){
+ document.dispatchEvent(new Event("walletchanged"))
  const addr=session?.account.address
  const header=$('#walletButton')
  if(!header)return
@@ -306,3 +307,7 @@ export function initPayment(p,attach){
   }catch(e){if(visible())$('#walletInfo').textContent=e.message||'Cannot prepare this transfer.'}
  }
 }
+
+export const connected=()=>session
+export const checkConnected=active
+export {authorize,quote,signLaunch,status,listings,checkProject} from './launch.mjs'

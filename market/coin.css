@@ -1,0 +1,88 @@
+/* Coin issuance and market */
+@media(min-width:1261px){
+ .menubar{gap:clamp(5px,1vw,24px);justify-content:center}
+ .menubar a{font-size:clamp(14px,1.08vw,18px);padding-inline:2px}
+}
+@media(min-width:1261px) and (max-width:1550px){
+ .appbar .menubar{gap:clamp(5px,calc(5vw - 56px),16px);justify-content:center}
+ .appbar .menubar a{font-size:14px;padding-inline:2px}
+ .appbar{padding-inline:16px}
+}
+#press{max-width:1150px;margin:auto}
+#press [hidden]{display:none!important}
+#press p{color:var(--muted);max-width:66ch;line-height:1.55;margin:12px 0 20px}
+#press small,#press label span:not(.pick){color:var(--muted);font-size:14px;line-height:1.5;font-weight:400}
+.chead,.coinbar,.cline,.identity,.cstep{display:flex;align-items:center;gap:18px}
+.chead,.coinbar,.cline{justify-content:space-between}
+.chead{padding-bottom:24px;border-bottom:1px solid var(--line);margin-bottom:32px}
+.chead h1{font-size:clamp(32px,4vw,60px);line-height:1.15}
+.chead .btn{flex-shrink:0}
+.pressgrid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:clamp(25px,6vw,90px);align-items:start}
+.pressgrid>aside{position:sticky;top:95px}
+.pressgrid.reviewing{display:block}
+.reviewing>aside{display:grid;position:static;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:24px;align-items:start}
+.reviewing #checkpoint{grid-area:1/2/3/3;border:1px solid var(--line);padding:24px}
+#press .cstep{margin:38px 0 18px;padding-top:26px;border-top:1px solid var(--line);font-size:22px;font-weight:600}
+#press .cstep:first-child{margin-top:0;border-top:0;padding:0}
+.cstep b,.identity strong,.coinart{color:var(--blue)}
+#press .double{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+#press input:not([type=checkbox]),#press textarea,#press select,.pick{background:#191918;border:1px solid #55554e;display:block;width:100%;min-width:0;color:var(--ink);padding:12px;font:inherit;min-height:46px;margin-top:8px;border-radius:3px}
+#press textarea{resize:vertical}
+#press input:focus,#press textarea:focus,#press select:focus,.pick:focus,.pick:hover{outline:1px solid var(--blue)}
+#press label{display:block;min-width:0;margin:0 0 14px;font-size:16px}
+#press label.ack{margin:18px 0}
+#press .clipped{position:absolute;clip-path:inset(100%);max-width:1px;max-height:1px}
+#press .pick{cursor:pointer;text-align:center;border:1px dashed #71716c;color:var(--blue)}
+#press details{margin:22px 0}
+#press summary{cursor:pointer;color:var(--blue);margin-bottom:12px}
+#press .wide{width:100%;margin-top:10px;white-space:normal}
+#press .btn:disabled{opacity:.5;cursor:not-allowed}
+#pressmsg:not(:empty){position:sticky;bottom:16px;background:#24231f;color:#ffd6ac;padding:16px 20px;border:1px solid #ac845d;margin-top:24px;z-index:2}
+#coinpreview,.cnote,.tile{border:1px solid var(--line);padding:clamp(16px,2vw,26px);background:var(--paper);border-radius:4px}
+.cnote{margin-top:20px}.cnote p:last-child{margin-bottom:0!important}
+.identity{margin:16px 0 22px;line-height:1.15}
+.identity h2,.identity h3{margin:0 0 6px}
+.identity img{width:88px;aspect-ratio:1;border-radius:4px}
+.coinart{font:9px/1 monospace;letter-spacing:-1px;margin:12px 0}
+#press .cline{border-top:1px dotted #484841;padding:12px 0;line-height:1.4;font-size:15px;align-items:baseline}
+.cline span{color:var(--muted);flex-shrink:0}
+.cline strong{text-align:right;font-weight:500;min-width:0}
+.coinbar{flex-wrap:wrap;margin-bottom:24px}
+#press #filtermint{width:min(100%,400px);margin:0}
+.quiet{display:grid;justify-items:center;text-align:center;padding:50px 15px;border:1px dashed #44443f}
+.quiet .coinart{font-size:14px;margin-bottom:24px}
+.coingrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,255px),1fr));gap:16px}
+.tile{display:block;color:var(--ink);text-decoration:none;padding:17px}
+.tile:hover{border-color:var(--blue)}
+.tile .identity{margin-top:0}
+.tile img{width:54px}
+#plot{min-height:280px;margin-bottom:20px}
+#plot svg{width:100%;height:225px;display:block;cursor:crosshair}
+#press #tf{width:auto;margin:0 0 0 auto;font-size:14px}
+@media(max-width:840px){
+ .pressgrid,.reviewing>aside{display:block}
+ .pressgrid>aside{position:static;margin-top:28px}
+ .reviewing #checkpoint{margin-top:16px}
+ .chead{align-items:flex-start;flex-direction:column;gap:0}
+ .coinbar{gap:10px}
+ #press .double{gap:10px}
+ #press .cline{font-size:14px;gap:10px}
+ .quiet{padding:24px 10px}
+}
+@media(max-width:480px){#press .double{display:block}.identity img{width:64px}}
+
+#press .journey{display:grid;grid-template-columns:repeat(4,1fr);list-style:none;margin:0 0 34px;padding:0;gap:6px;color:var(--muted);font:14px/1.4 monospace}
+#press .journey li{border-top:2px solid var(--line);padding:10px 0;letter-spacing:-.03em}
+#press .journey li.active{border-color:var(--blue);color:var(--blue)}
+#press .journey li.done{border-color:#769c86;color:#9bc8a8}
+#press .journey span{opacity:.7}
+#press .chead{border:none;margin-bottom:0}
+#press .reviewing .cnote{margin:0}
+#press .reviewing .btn{margin-bottom:6px}
+#press .reviewing #checkpoint>.link{display:inline-block;margin:8px}
+#press .reviewing #checkpoint{background:#191918}
+@media(max-width:660px){
+ #press .journey{font-size:12px;gap:8px}
+ #press .journey span{display:block}
+ #press .reviewing .cnote{margin-top:16px}
+}

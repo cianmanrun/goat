@@ -57,3 +57,18 @@ The shared validator in market/core.mjs rejects duplicate active bids by the sam
 ## Scene artwork
 
 The crane, sign and coin rim use a monospaced character grid. Both builder appearances use the same local SVG. The coin center is rendered in ASCII using the proportions and colors of the [Solana Foundation logomark](https://github.com/solana-foundation/solana-com/blob/main/apps/web/public/src/img/branding/solanaLogoMark.svg) from the [official brand kit](https://solana.com/branding). The crane game moves no funds.
+
+## Coin launches
+
+[Launch](https://cianmanrun.github.io/goat/launch/) and [Coins](https://cianmanrun.github.io/goat/coins/) use Solana mainnet. A new coin is optional. A fee share does not commit a builder to work, replace a USDC grant, or constitute an endorsement.
+
+1. Use a wallet with Solana Wallet Standard message and v0 transaction signing. Choose a square image, a name and ticker, optional links, and a first buy in SOL. Zero means no swap. Network and account costs still apply.
+2. Optionally choose an open project with a signed recipient. The chosen percentage is a fraction of creator fees, in basis points. No share is selected by default. Treat any allocation as permanent.
+3. Authorize public metadata with a free message and paste the signed record into the linked GitHub issue. A GitHub account is required. Do not include secrets. The browser stores a non-exportable mint key in IndexedDB until finalization or discard. Use the same profile and creator wallet to resume. Discarding an unsigned launch cannot remove a public issue or asset.
+4. The records workflow verifies both signatures, recipient proof and image, normalizes the JPEG, and writes assets and launches.json to market-data. Keep the repository name, visibility, branch and asset paths stable. Metadata is repository-hosted and depends on GitHub availability. Uploaded records alone do not enter the market.
+5. The browser checks the published files and simulates the Pump creation, optional fee sharing and optional exact-input SOL purchase. A second simulation sets a 99% output floor for purchases. Check the estimate and approve the single transaction. The app verifies both signatures and the exact message and saves the expected signature before submitting. An uncertain broadcast is checked for finality instead of blindly repeated.
+6. Coins checks finalized Token-2022 metadata, the Pump curve and any fee configuration. The active curve supplies SOL estimates. Dexscreener and GeckoTerminal provide additional market data when indexed. The live chart fallback consists of observations in this tab only. Public RPC or API delays can temporarily affect results.
+
+Run npm ci --ignore-scripts, npm test and python pages/publish.py from a clean checkout with Node 24 and Python 3. For release testing use an isolated Solana validator with the deployed Pump, PumpSwap, Mayhem and Pump Fees programs, their global configuration accounts, address tables and funded synthetic accounts. Check zero-buy, buy, partial and full-share paths and a rejected wallet request. Do not publish test issues or run funded mainnet launches as CI tests.
+
+Reference instructions are in [Pump public docs](https://github.com/pump-fun/pump-public-docs). Recheck the IDL, public lookup table availability, current fee recipients, instruction sizes and simulated debits before changing the program integration. Keep the market-data branch backed up and restrict its writers.

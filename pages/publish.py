@@ -3,7 +3,7 @@ from pathlib import Path
 import shutil, json, subprocess
 out=Path('_site')
 src=Path('market')
-routes={'':'Home','brief':'Project draft','projects':'Projects','project':'Project','post':'Post a project','communities':'Communities','deliveries':'Deliveries','workspace':'Workspace','guide':'How it works','offer':'Make an offer'}
+routes={'launch':'Launch a coin','coins':'Coins','coin':'Coin','':'Home','brief':'Project draft','projects':'Projects','project':'Project','post':'Post a project','communities':'Communities','deliveries':'Deliveries','workspace':'Workspace','guide':'How it works','offer':'Make an offer'}
 def build():
     # A clean staging directory prevents the old archive from leaking into production.
     if out.exists() and any(out.iterdir()):
@@ -22,7 +22,7 @@ def build():
         folder.mkdir(exist_ok=True)
         html=template.replace('__BASE__','../' if path else './').replace('__PAGE__',path or 'home').replace('__TITLE__',title+' · BidBrick' if path else 'BidBrick')
         (folder/'index.html').write_text(html,encoding='utf8')
-    aliases={'explore':'projects','launch':'post','register':'post','network':'communities','copies':'deliveries','leaderboard':'deliveries','how-it-works':'guide','mind':'guide','opt-out':'guide','admin':'workspace'}
+    aliases={'explore':'projects','register':'post','network':'communities','copies':'deliveries','leaderboard':'deliveries','how-it-works':'guide','mind':'guide','opt-out':'guide','admin':'workspace'}
     for old,new in aliases.items():
         (out/old).mkdir(exist_ok=True)
         (out/old/'index.html').write_text(f'<!doctype html><title>BidBrick</title><meta http-equiv="refresh" content="0;url=../{new}/"><a href="../{new}/">BidBrick</a>',encoding='utf8')

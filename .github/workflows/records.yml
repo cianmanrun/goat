@@ -37,7 +37,7 @@ jobs:
               git -C records add health.json
             else
               node pages/record.mjs
-              git -C records add market.json status
+              git -C records add -A
             fi
             git -C records diff --cached --quiet && exit 0
             git -C records commit -m "BidBrick data update ${NUMBER:-health}"

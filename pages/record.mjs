@@ -32,7 +32,7 @@ if(import.meta.main){
  if(!Number.isSafeInteger(issue.number)||issue.number<1)throw Error('Invalid issue number')
  const file='records/market.json'
  const data=JSON.parse(readFileSync(file))
- const result=await processIssue(issue,data)
+ const result=issue.title.startsWith('[BidBrick/coin] ')?await (await import('./coin.mjs')).stageCoin(issue,data):await processIssue(issue,data)
  if(result.log)writeFileSync(file,JSON.stringify(result.log)+'\n')
  mkdirSync('records/status',{recursive:true})
  const status={issue:issue.number,run:process.env.GITHUB_RUN_ID,status:result.log?'accepted':'rejected',project:result.project,reason:result.reason}

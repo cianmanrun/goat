@@ -2,7 +2,7 @@
 
 **Every bid lays a brick.**
 
-[Open the marketplace](https://cianmanrun.github.io/goat/) · [Guide](https://cianmanrun.github.io/goat/guide/) · [Public record](https://github.com/cianmanrun/goat/tree/market-data)
+[@UseBidBrick](https://x.com/UseBidBrick) · [Open the marketplace](https://cianmanrun.github.io/goat/) · [Guide](https://cianmanrun.github.io/goat/guide/) · [Public record](https://github.com/cianmanrun/goat/tree/market-data)
 
 First the meme. Then the product. Developers propose products and existing communities compete to fund them. Inspired by [Anatoly Yakovenko's Reverse ICO idea](https://x.com/toly/status/1810289097849651667). Independent project. The planned ticker is $BIDBRICK. The token has not launched.
 
@@ -25,7 +25,7 @@ Use Python 3.10+ and Node 24. No package installation or credentials required. F
 
 Open http://127.0.0.1:8080/ . Local builds read the same public data. Do not submit test issues against the public repository. Use an empty staging directory on each build.
 
-Pages deploys on pushes to main via .github/workflows/pages.yml. The original archive supplies only typography and CSS. Legacy scripts, pages, market data and addresses are excluded from the build. The new frontend lives in market/. Set the official X URL and mint in config.mjs when confirmed.
+Pages deploys on pushes to main via .github/workflows/pages.yml. The original archive supplies only typography and CSS. Legacy scripts, pages, market data and addresses are excluded from the build. The new frontend lives in market/. The official X URL is configured in config.mjs. Set the mint there only after launch.
 
 ## Record processing
 

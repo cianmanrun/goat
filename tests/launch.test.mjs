@@ -59,3 +59,11 @@ test('signed publish request verifies both keys, artwork and project proof. Stag
  assert.deepEqual(JSON.parse(readFileSync(join(dir,'assets',launch.record.mint+'.json'))),metadata(launch.record))
  assert.equal(JSON.parse(readFileSync(join(dir,'launches.json'))).length,1)
 })
+
+test('test address stays separate from the official mint and rejects ambiguous records',async()=>{
+ const {pointer}=await import('../market/live.mjs')
+ const preview={version:1,revision:1,mint:'',testMint:mint,updatedAt:new Date().toISOString()}
+ assert.equal(pointer(preview).mint,'')
+ assert.throws(()=>pointer({...preview,mint:creator}))
+ assert.throws(()=>pointer({...preview,testMint:'invalid'}))
+})

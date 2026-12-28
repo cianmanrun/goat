@@ -1,7 +1,7 @@
 import {receiptPanel} from './desk.mjs'
 import {drafts,draftFor,seed,matchDrafts} from './briefs.mjs'
 import {choose,mount,initEditor,signReview,initPayment} from './wallet.mjs'
-import {watchContract} from './live.mjs'
+import {watchContract} from './live.mjs?v=2'
 import {bill,drawBill,tracker,track} from './panels.mjs'
 import {active,state,replay,clean,amountDue,days,categories} from './core.mjs'
 import {workshop} from './yard.mjs'
@@ -616,7 +616,7 @@ document.addEventListener('click',async e=>{
   const d=get('drafts',{});delete d[a.del];put('drafts',d);workspaceRows()
  }
  if('copy'in a||'ca'in a){
-  const t='ca'in a?cfg.mint:location.href
+  const t='ca'in a?a.ca:location.href
   try{await navigator.clipboard.writeText(t);say('Copied')}catch{prompt('Copy this value',t)}
  }
 })

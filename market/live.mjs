@@ -3,6 +3,7 @@ const tokenURL=repo=>'https://raw.githubusercontent.com/'+repo+'/market-data/tok
 export function pointer(value){
  if(value?.version!==1 || !Number.isSafeInteger(value.revision)||value.revision<1||typeof value.mint!=='string'||!Number.isFinite(Date.parse(value.updatedAt)))throw Error('Invalid release')
  if(value.mint!==''&&base58(value.mint,32)!==value.mint)throw Error('Invalid mint')
+ if(value.testMint!==undefined&&(value.mint!==''||typeof value.testMint!=='string'||base58(value.testMint,32)!==value.testMint))throw Error('Invalid test address')
  return value
 }
 export function watchContract(cfg){
@@ -10,18 +11,20 @@ export function watchContract(cfg){
  let seq=0, busy=false, timer, errors=0, events, pending=false, nextSignal=0
  const authority='https://api.github.com/repos/'+cfg.repo+'/contents/token.json?ref=market-data'
  const relay='https://ntfy.sh/bidbrick-release-b451edf2d33e44b2a20060dce72e3e2e/sse'
- function render({mint,revision}){
+ function render({mint:official,revision,testMint}){
+  const mint=official||testMint
   if(seq>=revision)return
   seq=revision
-  cfg.mint=mint
+  cfg.mint=official
   const node=document.createElement(mint?'button':'span')
   node.className=mint?'tool':'tool off'
-  node.textContent=mint?'CA '+mint.slice(0,4)+'…'+mint.slice(-4):'CA: TBA'
+  node.textContent=mint?(testMint?'TEST ':'CA ')+mint.slice(0,4)+'…'+mint.slice(-4):'CA: TBA'
   foot.replaceChildren()
   if(mint){
    node.type='button'
    node.dataset.ca=mint
-   node.title='Copy '+mint
+   if(testMint)node.style.color='#f6bf58'
+   node.title=(testMint?'Copy test CA (not $'+cfg.ticker+') · ':'Copy ')+mint
    node.setAttribute('aria-label',node.title)
    const link=document.createElement('a')
    link.className='link contract-full'
@@ -29,7 +32,7 @@ export function watchContract(cfg){
    link.textContent=mint
    link.rel='noopener noreferrer'
    link.target='_blank'
-   foot.append('$'+cfg.ticker+' · ',link,document.createElement('br'))
+   foot.append(testMint?'Test CA only · $'+cfg.ticker+' is still TBA · ':'$'+cfg.ticker+' · ',link,document.createElement('br'))
   }else{
    node.title='$'+cfg.ticker+' has not launched'
    foot.textContent='$'+cfg.ticker+' has not launched. '

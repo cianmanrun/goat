@@ -36,17 +36,22 @@ def run():
     parser=argparse.ArgumentParser()
     parser.add_argument('mint',help='Exact mainnet mint, TBA to clear, or STATUS to read')
     parser.add_argument('--initialize',action='store_true')
+    parser.add_argument('--test',action='store_true',help='Show a public TEST address without setting the official mint')
     a=parser.parse_args()
     if a.initialize and a.mint!='TBA':parser.error('Only an empty initial record is permitted')
     old=None if a.initialize else github(api+'?ref='+branch)
     last=json.loads(base64.b64decode(old['content'])) if old else dict(revision=0,mint='')
     if a.mint=='STATUS': print(last);return
     mint='' if a.mint=='TBA' else a.mint
+    if a.test and (not mint or last.get('mint')):parser.error('Test mode requires an address and no live official mint')
     if mint:
         import re
         if not re.fullmatch('[1-9A-HJ-NP-Za-km-z]{32,44}',mint):parser.error('Invalid Solana address')
         verify(mint)
     stamp=dict(version=1,revision=last['revision']+1,mint=mint,updatedAt=datetime.datetime.now(datetime.timezone.utc).isoformat())
+    if a.test:
+        stamp['testMint']=mint
+        stamp['mint']=''
     body=dict(branch=branch,message='Publish BidBrick contract revision '+str(stamp['revision']),content=base64.b64encode((json.dumps(stamp)+'\n').encode()).decode())
     if old: body['sha']=old['sha']
     t=time.monotonic()

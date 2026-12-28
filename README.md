@@ -35,4 +35,4 @@ The shared validator in market/core.mjs rejects duplicate active bids by the sam
 
 ## Scene artwork
 
-The crane, sign and coin rim use a monospaced character grid. Both builder appearances use the same local SVG. The center of the coin uses the [Solana Foundation logomark](https://github.com/solana-foundation/solana-com/blob/main/apps/web/public/src/img/branding/solanaLogoMark.svg) from the [official brand kit](https://solana.com/branding). The crane game moves no funds.
+The crane, sign and coin rim use a monospaced character grid. Both builder appearances use the same local SVG. The coin center is rendered in ASCII using the proportions and colors of the [Solana Foundation logomark](https://github.com/solana-foundation/solana-com/blob/main/apps/web/public/src/img/branding/solanaLogoMark.svg) from the [official brand kit](https://solana.com/branding). The crane game moves no funds.

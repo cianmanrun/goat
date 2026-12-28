@@ -1,4 +1,4 @@
-// Cached type illustration in character coordinates. Brand marks are the two source SVGs.
+// Cached type illustration in character coordinates. The builder uses the original pixel SVG.
 const font={
  B:['111111110','111111111','110000011','110000011','111111110','111111110','110000011','110000011','110000011','111111111','111111110'],
  I:['111111','111111','001100','001100','001100','001100','001100','001100','001100','111111','111111'],
@@ -23,8 +23,7 @@ export function workshop(){
  function repeat(x,y,n,ch,color){text(x,y,ch.repeat(Math.max(0,Math.floor(n))),color)}
  function art(x,y,lines,color){lines.forEach((l,i)=>text(x,y+i,l,color))}
  const face=document.querySelector('.appbar .brand img')
- const mark=new Image(), token=document.createElement('canvas')
- mark.src=new URL('./solana-mark.svg',import.meta.url).href
+ const token=document.createElement('canvas')
  let mono='monospace', origin, coinR, tokenX, tokenY
  function size(p=1,weight=700){c.font=weight+' '+(px*p)+'px '+mono}
  function hide(a,b,u,v,color=ink){c.fillStyle=color;c.fillRect(a*dx,b*dy,u*dx,v*dy)}
@@ -57,6 +56,37 @@ export function workshop(){
   coinR=mobile?10.3:10.65
   tokenArt();city();draw()
  }
+ function solanaType(r){
+  // Three slanted bars on a type grid. Keep the slash ends visible on phones.
+  const width=r*1.10, height=width*88/101
+  const lines=width*w/cv.width<58?2:3
+  const bar=height*21.79/88, step=bar/lines
+  const count=lines===2?9:14
+  const advance=(width-bar+step)/count
+  const gradient=c.createLinearGradient(-width*.415,height*.524,width*.381,-height*.534)
+  for(const [offset,color] of [[.08,'#9945ff'],[.30,'#8752f3'],[.50,'#5497d5'],[.60,'#43b4ca'],[.72,'#28e0b9'],[.97,'#19fb9b']]){
+   gradient.addColorStop(offset,color)
+  }
+  c.save()
+  c.fillStyle=gradient
+  c.textAlign='center'
+  c.font='800 '+advance*1.78+'px '+mono
+  const metrics=c.measureText('#')
+  c.textBaseline='alphabetic'
+  const lift=(metrics.actualBoundingBoxAscent-metrics.actualBoundingBoxDescent)/2
+  for(let band=0;band<3;band++){
+   const reverse=band===1,cap=reverse?'\\':'/'
+   for(let i=0;i<lines;i++){
+    const shift=((lines-1)/2-i)*step*(reverse?-1:1)
+    const y=(band-1)*(height-bar)/2+(i-(lines-1)/2)*step
+    for(let j=0;j<count;j++){
+     const glyph=j===0||j===count-1?cap:(i===1&&lines===3?'@':'#')
+     c.fillText(glyph,(j-(count-1)/2)*advance+shift,y+lift)
+    }
+   }
+  }
+  c.restore()
+ }
  function tokenArt(){
   // Sub-cell, concentric rings of glyphs form a reeded edge and a raised rim.
   const r=coinR*dx
@@ -82,10 +112,7 @@ export function workshop(){
   ring(.883,94,'+:',4,.5)
   ring(.823,116,'##',3,.45)
   ring(.780,104,'*',5,.35)
-  if(mark.naturalWidth){
-   const sw=Math.round(r*1.055),sh=Math.round(sw*mark.naturalHeight/mark.naturalWidth)
-   c.drawImage(mark,-sw/2,-sh/2,sw,sh)
-  }
+  solanaType(r)
   c=ctx
  }
  function architecture(){
@@ -299,5 +326,5 @@ export function workshop(){
  new IntersectionObserver(([entry])=>{hidden=!entry.isIntersecting;request()}).observe(box)
  new ResizeObserver(resize).observe(box)
  resize()
- Promise.allSettled([document.fonts.ready,mark.decode(),face.decode()]).then(resize)
+ Promise.allSettled([document.fonts.ready,face.decode()]).then(resize)
 }

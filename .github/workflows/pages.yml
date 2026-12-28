@@ -5,6 +5,7 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+  actions: read
   pages: write
   id-token: write
 concurrency:
@@ -26,8 +27,20 @@ jobs:
       - run: npm ci --ignore-scripts --no-fund --no-audit
       - run: node --test tests/*.test.mjs && python3 pages/publish.py
       - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v5.0.1
         with:
           path: _site
+      - name: Wait for the uploaded artifact to be indexed
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for i in {1..12}; do
+            sleep 5
+            if gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts" --jq '.artifacts[] | select(.expired == false) | .name' | grep -Fxq github-pages; then
+              sleep 5
+              exit 0
+            fi
+          done
+          exit 1
       - id: deploy
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5.0.1

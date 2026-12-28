@@ -21,6 +21,11 @@ def page(name,file):
     html=assets(file.read_text(encoding='utf8'))
     html=html.replace('<head>',f'<head><meta http-equiv="Content-Security-Policy" content="{csp}"><meta name="referrer" content="no-referrer"><meta name="robots" content="noindex">',1)
     assert f'src="{base}/archive.js"' in html
+    if name.startswith('network/'):
+        # Use the UTC dates recorded in the same snapshot as the transaction links.
+        data=html.replace(chr(92)+'"','"')
+        times={sig:at[:16].replace('T',' ')+' UTC' for at,sig in re.findall(r'"at":"([^"]+)","signature":"([^"]+)"',data)}
+        html=re.sub(r'(solscan\.io/tx/([^"?]+)[^>]*>)\d+[smhd] ago(?=<!--)',lambda m:m[1]+times[m[2]],html)
     put(name,html)
 for f in Path('site').rglob('*'):
     if not f.is_file():continue
@@ -30,6 +35,9 @@ for f in Path('site').rglob('*'):
     elif f.suffix=='.js':
         js=assets(f.read_text(encoding='utf8')).replace('prefetch:T=null','prefetch:T=false')
         js=re.sub(r'd\.push\(e\.target\.value\?.{1}/network\?mint=.{1}\{e\.target\.value\}.:"/network"\)', 'location.assign("'+base+'/network/"+(e.target.value?"?mint="+e.target.value:""))',js)
+        if 'onChange:e=>location.assign("'+base+'/network/' in js:
+            js,count=re.subn(r'let t=Math\.max\(0,\(Date\.now\(\)-new Date\(e\)\.getTime\(\)\)/1e3\);return t<60\?.{1,230}?d ago.', 'return new Date(e).toISOString().slice(0,16).replace("T"," ")+" UTC"',js)
+            assert count==1
         if 'WalletProvider missing' in js:
             signature='function o(){let e=window;return e.phantom?.solana?'
             assert signature in js

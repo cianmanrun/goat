@@ -474,12 +474,14 @@ function paint(){
 }
 function syncLabel(s){if($('#sync'))$('#sync').textContent=s}
 let lastPhase='',freshStates=new Map()
-async function refresh(){
+async function refresh(force=false){
  if(busy||page==='guide'||page==='post'||dialog.open)return
  busy=true
  syncLabel('Reading public records…')
  let result
- for(const url of ['https://raw.githubusercontent.com/'+cfg.repo+'/market-data/market.json','https://api.github.com/repos/'+cfg.repo+'/contents/market.json?ref=market-data']){
+ const endpoints=['https://raw.githubusercontent.com/'+cfg.repo+'/market-data/market.json','https://api.github.com/repos/'+cfg.repo+'/contents/market.json?ref=market-data']
+ if(force||(!ready&&['project','offer'].includes(page)))endpoints.reverse()
+ for(const url of endpoints){
   try{
    const r=await fetch(url+(url.includes('?')?'&':'?')+'at='+Math.floor(Date.now()/5000),{headers:{Accept:'application/vnd.github.raw+json'},cache:'no-store',signal:AbortSignal.timeout(6500)})
    if(!r.ok)continue
@@ -533,7 +535,7 @@ document.addEventListener('click',async e=>{
  if(!b)return
  let a=b.dataset
  if(b.matches('.menu'))toggle(!$('.menubar').classList.contains('open'))
- if('refresh'in a)refresh()
+ if('refresh'in a)refresh(true)
  if('step'in a)setStep(+a.step)
  if('close'in a)dialog.close()
  if('act'in a)manage(a.act,+a.ref)

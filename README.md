@@ -32,7 +32,7 @@ Pages deploys on pushes to main via .github/workflows/pages.yml. The original ar
     python -B pages/contract.py <MAINNET_MINT>
     python -B pages/contract.py TBA
 
-The last command clears the pointer. Publishing checks the network and initialized SPL mint, then performs a conditional GitHub write and checks public visibility. Confirm the exact official address independently. A valid mint does not establish project ownership. Active tabs poll every 1.25 seconds. GitHub cache and network delays vary. Hidden tabs check again on return. No Pages redeployment is needed.
+The last command clears the pointer. Publishing checks the network and initialized SPL mint, then performs a conditional GitHub write and checks public visibility. Confirm the exact official address independently. A valid mint does not establish project ownership. Active tabs listen for an invalidation via ntfy.sh and re-read the GitHub API. Only GitHub can provide the address. The relay sees client IPs and carries only a refresh signal. A periodic check and a check when returning to the tab cover missed notifications. GitHub cache and network delays vary. Hidden tabs check again on return. No Pages redeployment is needed.
 
 ## Payments and operations
 

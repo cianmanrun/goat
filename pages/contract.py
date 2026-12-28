@@ -25,6 +25,13 @@ def verify(mint):
             if parsed['type']=='mint' and parsed['info']['isInitialized']: return
         except (KeyError,ValueError,OSError,TypeError): continue
     raise SystemExit('No initialized mainnet token mint confirmed. Nothing published.')
+def notify():
+    req=urllib.request.Request('https://ntfy.sh/bidbrick-release-b451edf2d33e44b2a20060dce72e3e2e',data=b'invalidate-v1',headers={'Cache':'no','Firebase':'no','Content-Type':'text/plain'})
+    try:
+        with urllib.request.urlopen(req,timeout=5) as resp:
+            print('Invalidation accepted:',resp.status,flush=True)
+    except OSError:
+        print('Relay unavailable. Clients will refresh on their next check.',flush=True)
 def run():
     parser=argparse.ArgumentParser()
     parser.add_argument('mint',help='Exact mainnet mint, TBA to clear, or STATUS to read')
@@ -46,9 +53,10 @@ def run():
     result=github(api,body)
     print('Committed',result['commit']['sha'],stamp,'in',round(time.monotonic()-t,3),'s',flush=True)
     start=time.monotonic()
+    notify()
     while time.monotonic()-start<25:
         try:
-            url=f'https://raw.githubusercontent.com/{repo}/{branch}/token.json?t={int(time.time())}'
+            url=urllib.request.Request(f'https://api.github.com/{api}?ref={branch}&t={time.time_ns()}',headers={'Accept':'application/vnd.github.raw+json'})
             with urllib.request.urlopen(url,timeout=4) as resp:
                 if json.load(resp)==stamp:
                     print('Public read confirmed after commit:',round(time.monotonic()-start,3),'s');return

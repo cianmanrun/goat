@@ -7,7 +7,9 @@ export function pointer(value){
 }
 export function watchContract(cfg){
  const target=document.getElementById('contract'), foot=document.getElementById('contractStatus')
- let seq=0, busy=false, timer, errors=0
+ let seq=0, busy=false, timer, errors=0, events, pending=false, nextSignal=0
+ const authority='https://api.github.com/repos/'+cfg.repo+'/contents/token.json?ref=market-data'
+ const relay='https://ntfy.sh/bidbrick-release-b451edf2d33e44b2a20060dce72e3e2e/sse'
  function render({mint,revision}){
   if(seq>=revision)return
   seq=revision
@@ -35,20 +37,26 @@ export function watchContract(cfg){
   target.replaceChildren(node)
   target.dataset.revision=String(revision)
  }
- async function poll(){
+ async function read(url,api){
+  const res=await fetch(url,{cache:'no-store',headers:api?{Accept:'application/vnd.github.raw+json'}:{},signal:AbortSignal.timeout(4500)})
+  if(!res.ok)throw Error('Feed unavailable')
+  const update=pointer(await res.json())
+  if(update.revision<seq){if(!api)return;throw Error('Old version')}
+  if(errors)seq=0
+  render(update)
+  errors=0
+ }
+ async function poll(fast=true){
   clearTimeout(timer)
-  if(busy||document.hidden)return
+  if(document.hidden)return
+  if(busy){pending=pending||fast;return}
   busy=true
-  const now=performance.now()
   try{
-   const url=tokenURL(cfg.repo)+'?t='+Math.floor(Date.now()/1000)
-   const res=await fetch(url,{cache:'no-store',signal:AbortSignal.timeout(4800)})
-   if(!res.ok)throw Error('Feed unavailable')
-   const update=pointer(await res.json())
-   if(update.revision<seq)throw Error('Old version')
-   if(errors)seq=0
-   render(update)
-   errors=0
+   if(fast||!seq){
+    nextCheck=Date.now()+120000
+    try{await read(authority+'&t='+Date.now(),true);return}catch{}
+   }
+   await read(tokenURL(cfg.repo)+'?t='+Math.floor(Date.now()/10000),false)
   }catch{
    if(++errors>=3){
     const label=document.createElement('span')
@@ -59,12 +67,33 @@ export function watchContract(cfg){
    }
   }finally{
    busy=false
-   const delay=errors?Math.min(30000,1400*2**errors):(1250)
-   if(!document.hidden)timer=setTimeout(poll,Math.max(200,delay-(performance.now()-now)))
+   if(pending){pending=false;poll()}
+   else if(!document.hidden)timer=setTimeout(()=>poll(Date.now()>=nextCheck),errors?10000:15000)
   }
  }
- document.addEventListener('visibilitychange',poll)
- window.addEventListener('online',poll)
- window.addEventListener('pageshow',e=>{if(e.persisted)poll()})
- poll()
+ let nextCheck=0
+ function check(){
+  nextCheck=Date.now()+120000
+  poll()
+ }
+ function connect(){
+  if(document.hidden){events?.close();events=null;clearTimeout(timer);return}
+  if(!events&&window.EventSource){
+   events=new EventSource(relay)
+   events.onmessage=e=>{
+    // Untrusted public relay. Never accept an address, URL or other data from it.
+    try{
+     if(JSON.parse(e.data).message!=='invalidate-v1'||Date.now()<nextSignal)return
+     nextSignal=Date.now()+2500
+     check()
+    }catch{}
+   }
+  }
+  check()
+ }
+ document.addEventListener('visibilitychange',connect)
+ window.addEventListener('online',connect)
+ window.addEventListener('pagehide',()=>{events?.close();events=null;clearTimeout(timer)})
+ window.addEventListener('pageshow',e=>{if(e.persisted)connect()})
+ connect()
 }

@@ -2,7 +2,7 @@
 
 **Every bid lays a brick.**
 
-[@UseBidBrick](https://x.com/UseBidBrick) · [Open the marketplace](https://cianmanrun.github.io/goat/) · [Guide](https://cianmanrun.github.io/goat/guide/) · [Public record](https://github.com/cianmanrun/goat/tree/market-data)
+[@UseBidBrick](https://x.com/UseBidBrick) · [Open the marketplace](https://bidbrick.fun/) · [Guide](https://bidbrick.fun/guide/) · [Public record](https://github.com/cianmanrun/goat/tree/market-data)
 
 First the meme. Then the product. Developers propose products and existing communities compete to fund them. Inspired by [Anatoly Yakovenko's Reverse ICO idea](https://x.com/toly/status/1810289097849651667). Independent project. The planned ticker is $BIDBRICK. The current release pointer lives in the market-data branch.
 
@@ -60,7 +60,7 @@ The crane, sign and coin rim use a monospaced character grid. Both builder appea
 
 ## Coin launches
 
-[Launch](https://cianmanrun.github.io/goat/launch/) and [Coins](https://cianmanrun.github.io/goat/coins/) use Solana mainnet. A new coin is optional. A fee share does not commit a builder to work, replace a USDC grant, or constitute an endorsement.
+[Launch](https://bidbrick.fun/launch/) and [Coins](https://bidbrick.fun/coins/) use Solana mainnet. A new coin is optional. A fee share does not commit a builder to work, replace a USDC grant, or constitute an endorsement.
 
 1. Use a wallet with Solana Wallet Standard message and v0 transaction signing. Choose a square image, a name and ticker, optional links, and a first buy in SOL. Zero means no swap. Network and account costs still apply.
 2. Optionally choose an open project with a signed recipient. The chosen percentage is a fraction of creator fees, in basis points. No share is selected by default. Treat any allocation as permanent.

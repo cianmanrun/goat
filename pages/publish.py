@@ -27,5 +27,5 @@ def build():
         (out/old).mkdir(exist_ok=True)
         (out/old/'index.html').write_text(f'<!doctype html><title>BidBrick</title><meta http-equiv="refresh" content="0;url=../{new}/"><a href="../{new}/">BidBrick</a>',encoding='utf8')
     (out/'.nojekyll').touch()
-    (out/'404.html').write_text('<!doctype html><title>BidBrick</title><body style="background:#141413;color:white;font:20px monospace;padding:8vw">This page is no longer available. <a style="color:#8fc0ff" href="/goat/">Open BidBrick</a>',encoding='utf8')
+    (out/'404.html').write_text('<!doctype html><title>BidBrick</title><body style="background:#141413;color:white;font:20px monospace;padding:8vw">This page is no longer available. <a style="color:#8fc0ff" href="/">Open BidBrick</a>',encoding='utf8')
 if __name__=='__main__':build()

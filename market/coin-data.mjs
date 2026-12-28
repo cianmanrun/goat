@@ -39,7 +39,7 @@ export async function uploadMessage(d,issued){
   'Record SHA-256: '+await digest(bytes(JSON.stringify(coin(d)))),'Issued: '+new Date(issued).toISOString()].join('\n'))
 }
 export function metadata(d){
- const m={name:d.name,symbol:d.symbol,description:d.description,image:asset(d.mint,'jpg'),showName:true,createdOn:'https://cianmanrun.github.io/goat/'}
+ const m={name:d.name,symbol:d.symbol,description:d.description,image:asset(d.mint,'jpg'),showName:true,createdOn:'https://bidbrick.fun/'}
  for(const k of ['website','twitter','telegram'])if(d[k])m[k]=d[k]
  return m
 }

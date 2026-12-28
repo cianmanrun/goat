@@ -9,7 +9,7 @@ export async function ownership(t,d,{uid,who,issued,nonce}){
  const digest=await crypto.subtle.digest('SHA-256',bytes(JSON.stringify(d)))
  const hash=Array.from(new Uint8Array(digest),n=>n.toString(16).padStart(2,'0')).join('')
  return bytes([
-  'BidBrick wallet ownership | https://cianmanrun.github.io/goat/',
+  'BidBrick wallet ownership | https://bidbrick.fun/',
   'This message cannot authorize a transfer.',
   'GitHub: @'+who.toLowerCase()+' ('+uid+')',
   'Wallet: '+accountOf(t,d),

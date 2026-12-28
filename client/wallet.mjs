@@ -310,4 +310,4 @@ export function initPayment(p,attach){
 
 export const connected=()=>session
 export const checkConnected=active
-export {authorize,quote,signLaunch,status,listings,checkProject} from './launch.mjs'
+export {previewCost,authorize,quote,signLaunch,status,listings,checkProject} from './launch.mjs'

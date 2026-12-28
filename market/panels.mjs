@@ -53,7 +53,14 @@ export function track(repo){
     if(!res.ok)throw Error()
     const data=await res.json()
     if(data.issue!==Number(id))throw Error()
-    if(data.status==='accepted'&&Number.isSafeInteger(data.project)){
+    if(data.status==='accepted'&&/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(data.mint)){
+     output.textContent='Coin metadata accepted. Reconnect the creator wallet in the original browser to check launch status.'
+     link('launch/','Resume launch')
+     link('coin/?mint='+data.mint,'Check mint')
+    }else if(data.status==='accepted'&&data.project===0){
+     output.textContent='Metadata accepted. Check the transaction separately.'
+     link('launch/','Resume launch')
+    }else if(data.status==='accepted'&&Number.isSafeInteger(data.project)){
      output.textContent='Accepted · Issue #'+id+'.'
      link('project/?id='+data.project,'View project')
     }else if(data.status==='rejected')output.textContent='Rejected · '+data.reason

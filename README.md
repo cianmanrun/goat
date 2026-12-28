@@ -72,3 +72,9 @@ The crane, sign and coin rim use a monospaced character grid. Both builder appea
 Run npm ci --ignore-scripts, npm test and python pages/publish.py from a clean checkout with Node 24 and Python 3. For release testing use an isolated Solana validator with the deployed Pump, PumpSwap, Mayhem and Pump Fees programs, their global configuration accounts, address tables and funded synthetic accounts. Check zero-buy, buy, partial and full-share paths and a rejected wallet request. Do not publish test issues or run funded mainnet launches as CI tests.
 
 Reference instructions are in [Pump public docs](https://github.com/pump-fun/pump-public-docs). Recheck the IDL, public lookup table availability, current fee recipients, instruction sizes and simulated debits before changing the program integration. Keep the market-data branch backed up and restrict its writers.
+
+## Launch desk and receipts
+
+Unsigned coin forms (including compressed artwork) are stored in this browser. Use Clear draft to remove them. A pending signed upload is separate. Keep that browser profile until finality. The optional Estimate cost action runs an unsigned simulation using a disposable mint. The actual transaction is independently simulated and reviewed later. A wallet and SOL for account creation and network fees are required even with a zero first buy.
+
+Workspace keeps up to 100 finalized launch receipts on this device. JSON exports contain only mint, creator, ticker, project ID, fee basis points, requested buy in lamports and transaction signature. A local export is a convenience copy. Verify the signature and current fee configuration on Solana. The watchlist is local too. My launches instead filters verified onchain records by connected creator address. Market cap and volume sorting use available USD values only, with missing quotes placed last.

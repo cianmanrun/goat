@@ -35,7 +35,7 @@ if(import.meta.main){
  const result=issue.title.startsWith('[BidBrick/coin] ')?await (await import('./coin.mjs')).stageCoin(issue,data):await processIssue(issue,data)
  if(result.log)writeFileSync(file,JSON.stringify(result.log)+'\n')
  mkdirSync('records/status',{recursive:true})
- const status={issue:issue.number,run:process.env.GITHUB_RUN_ID,status:result.log?'accepted':'rejected',project:result.project,reason:result.reason}
+ const status={issue:issue.number,run:process.env.GITHUB_RUN_ID,status:result.log?'accepted':'rejected',project:result.project,mint:result.mint,reason:result.reason}
  writeFileSync('records/status/'+issue.number+'.json',JSON.stringify(status)+'\n')
  console.log('Submission',issue.number,status.status)
 }

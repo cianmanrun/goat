@@ -116,3 +116,10 @@ export async function listings(records,call=rpc){
  }
  return results
 }
+
+// The disposable mint only supplies an uninitialized account for unsigned simulation.
+export async function previewCost(input,creator){
+ const mint=await getAddressFromPublicKey((await generateKeyPair()).publicKey)
+ const {balance,total,fee}=await quote(coin({...input,mint,creator}))
+ return {balance,total,fee}
+}

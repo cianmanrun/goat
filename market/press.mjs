@@ -1,3 +1,5 @@
+import {saveDraft,loadDraft,clearDraft,saveReceipt,watchList,toggleWatch,filterCoins} from './desk.mjs'
+import {previewCost} from './wallet.mjs'
 import {authorize,quote,signLaunch,status,listings,checkProject,connected,checkConnected,choose} from './wallet.mjs'
 import {asset,coin,lamports,metadata,digest,eligible,root,required} from './coin-data.mjs'
 import {settings} from './config.mjs'
@@ -58,23 +60,46 @@ async function artwork(file){
  }finally{pic.close()}
 }
 const field=(k,label,n,ph='',type='text',more='')=>'<label>'+label+'<input type="'+type+'" name="'+k+'" maxlength="'+n+'" placeholder="'+ph+'" '+more+'></label>'
-const journey=active=>'<ol class="journey">'+['Coin details','Public metadata','Review & sign','Finality'].map((text,i)=>'<li class="'+(i<active?'done':i===active?'active':'')+'"><span>'+('0'+(i+1))+'</span> '+text+'</li>').join('')+'</ol>'
+const journey=active=>'<ol class="journey">'+['Details','Publish','Sign','Confirm'].map((text,i)=>'<li class="'+(i<active?'done':i===active?'active':'')+'"><span>'+('0'+(i+1))+'</span> '+text+'</li>').join('')+'</ol>'
 const pressArt='<pre class="coinart" aria-hidden="true">     ▄████████▄\n   ▄██▀      ▀██▄\n   ██  ▄████▄  ██░\n   ██   ▄██▀   ██░\n   ██  ▀████▀  ██░\n   ▀██▄      ▄██▀░\n     ▀████████▀░░\n       ░░░░░░░░</pre>'
 function launch(){
  const target=Number(query.get('project'))||0
  $('#press').innerHTML=head('Pump.fun / Solana mainnet','Launch a coin','Create a token on Pump and optionally share creator fees with a builder. You keep control of your wallet.',link('coins/','Browse coins',true))+
- '<div id="journey">'+journey(0)+'</div><div class="pressgrid"><form id="forge"><div class="cstep"><b>01</b> Coin details</div>'+
+ '<div id="journey">'+journey(0)+'</div><div class="pressgrid"><form id="forge"><div class="draftbar"><small id="draftstatus">Draft saved on this device as you type</small><button type="button" class="link" id="wipe" hidden>Clear draft</button></div><div class="cstep"><b>01</b> Coin details</div>'+
  '<div class="double">'+field('name','Name',32,'Coin name','text','required')+field('symbol','Ticker',10,'SYMBOL','text','required pattern="[a-zA-Z0-9_]{1,10}"')+'</div>'+
  '<label>Artwork<input type="file" accept="image/png,image/webp,image/jpeg" id="pick" class="clipped"><span class="pick" tabindex="0" role="button">Choose image</span></label><small id="filename">PNG, JPEG or WebP · 5 MB max · cropped square</small>'+
  '<label>Description <span>optional</span><textarea name="description" rows="3" maxlength="500" placeholder="What will this community build?"></textarea></label>'+
  '<details><summary>Website & social links</summary>'+field('website','Website',200,'https://','url')+'<div class="double">'+field('twitter','X',200,'https://x.com/','url')+field('telegram','Telegram',200,'https://t.me/','url')+'</div></details>'+
  '<div class="cstep"><b>02</b> Creator fees</div><label>Support a project<select id="support"><option value="0">Keep all creator fees</option></select></label><small id="choices">Checking verified projects…</small><div id="split" hidden>'+field('share','Project share (%)',6,'20','number','min="0.01" max="100" step="0.01" value="20"')+'<p id="beneficiary"></p><p>Treat this split as permanent. It applies to creator fees, not supply or volume. It does not replace an agreed USDC milestone payment.</p></div>'+
  '<div class="cstep"><b>03</b> First buy</div>'+field('purchase','Amount in SOL',17,'0','text','inputmode="decimal" required value="0"')+'<small>Zero skips the buy. Account rent and network fees still apply. The minimum received is 99% of the simulated token output.</small>'+
+ '<div class="costbox"><button type="button" id="preflight" class="btn">Estimate cost</button><small>Read-only · no signature</small><div id="early" role="status"></div></div>'+
  '<p>Use only artwork you have rights to publish. The next step signs a free message. You’ll submit the public metadata in a GitHub issue before approving a transaction here.</p>'+
  '<button class="btn primary wide" id="prepare">Connect wallet</button></form>'+
  '<aside><div id="coinpreview"></div><div id="checkpoint"></div><div class="cnote"><strong>Before you sign</strong><p>Keep this browser profile until launch. The temporary mint key stays on this device. Your wallet remains the creator.</p><p>Supply and pricing follow Pump’s standard SOL curve. BidBrick charges no additional launch fee.</p></div></aside></div><div id="pressmsg" role="status"></div>'
  const form=$('#forge'),f=form.elements,support=$('#support')
  let list=new Map(),image='',entry,plan,locked=false,timer,epoch=0,picSeq=0,loading=true
+ const saved=loadDraft(target)
+ let intended=saved?.project??target,revision=0,clock
+ if(saved){
+  for(const [k,value] of Object.entries(saved.data))if(typeof value==='string'&&['name','symbol','description','website','twitter','telegram','share','purchase'].includes(k))f.namedItem(k).value=value
+  image=saved.image
+  if(image)$('#filename').textContent='Artwork restored from this device'
+  if(saved.data.website||saved.data.twitter||saved.data.telegram)form.querySelector('details').open=true
+  $('#draftstatus').textContent='Draft restored from this device'
+  $('#wipe').hidden=false
+ }
+ function edited(){
+  revision++;$('#early').textContent=''
+  try{
+   saveDraft(target,f,intended,image)
+   $('#draftstatus').textContent='Draft saved on this device'
+   $('#wipe').hidden=false
+  }catch{$('#draftstatus').textContent='Browser storage unavailable. Draft not saved.'}
+  preview()
+ }
+ $('#wipe').onclick=()=>{
+  if(confirm('Clear this unsigned draft and its artwork from this browser?')){clearDraft(target);location.reload()}
+ }
  const message=s=>{$('#pressmsg').textContent=s;if(s)$('#pressmsg').scrollIntoView({block:'nearest'})}
  const safe=fn=>async e=>{
   e?.preventDefault()
@@ -96,32 +121,57 @@ function launch(){
   $('#prepare').textContent=connected()?'Sign metadata message':'Connect wallet'
  }
  $('#prepare').onclick=e=>{if(!connected()){e.preventDefault();choose()}}
- form.oninput=preview;support.onchange=preview
+ form.oninput=e=>{if(e.target===support)intended=Number(support.value);edited()};support.onchange=()=>{intended=Number(support.value);edited()}
  $('.pick').onkeydown=e=>{if(['Enter',' '].includes(e.key)){e.preventDefault();$('#pick').click()}}
  $('#pick').onchange=async()=>{
   const file=$('#pick').files[0],id=++picSeq
   image='';message('');preview()
-  try{const value=await artwork(file);if(id===picSeq){image=value;$('#filename').textContent=file.name;preview()}}
+  try{const value=await artwork(file);if(id===picSeq){image=value;$('#filename').textContent=file.name;edited()}}
   catch(err){message(err.message);$('#filename').textContent='Choose another image'}
  }
  projects().then(items=>{
   list=new Map([...items].filter(([,p])=>eligible(p)))
   for(const [id,p] of list)support.add(new Option('#'+id+' · '+p.d.title,id))
-  if(target&&list.has(target))support.value=target
+  if(intended&&list.has(intended))support.value=intended
   $('#choices').textContent=list.size?'Only open projects with a verified recipient appear here.':'No open projects with a verified wallet. You can still launch independently.'
-  if(target&&!list.has(target))$('#choices').textContent='This project is unavailable. Return to Projects to choose another.'
+  if(intended&&!list.has(intended)){
+   support.add(new Option('Unavailable project #'+intended,intended,true,true));support.selectedOptions[0].disabled=true
+   $('#choices').textContent='The saved project is unavailable. Choose another project or explicitly keep all creator fees.'
+  }
   loading=false;preview()
  }).catch(()=>{$('#choices').textContent='Project directory unavailable. Reload to choose a recipient.'})
- form.onsubmit=safe(async()=>{
-  const s=connected()
-  if(!s){choose();return}
+ async function details(s){
   required(image,'Select artwork and wait for the preview.')
   const getv=k=>f.namedItem(k).value.trim(),p=list.get(Number(support.value))
-  required(!target||p,loading?'Wait for the project directory.':'Select an open project or start a separate launch from the navigation.')
+  required(!intended||p,loading?'Wait for the project directory.':'Select an open project or start a separate launch from the navigation.')
   const d={name:getv('name'),symbol:getv('symbol').toUpperCase(),description:getv('description'),website:getv('website'),twitter:getv('twitter'),telegram:getv('telegram'),project:p?.id||0,recipient:p?.d.recipient||'',bps:p?Math.round(Number(f.share.value)*100):0,buy:lamports(getv('purchase')),imageHash:await digest(Uint8Array.from(atob(image),c=>c.charCodeAt(0)))}
   required(!await store(s.account.address),'Reconnect to resume your pending launch.')
   await check(d)
+  checkConnected(s,s.account.address)
+  return d
+ }
+ $('#preflight').onclick=safe(async()=>{
+  const s=connected(),id=revision
+  if(!s){choose();return}
+  if(!form.reportValidity())return
+  const out=$('#early')
+  out.textContent='Checking wallet and simulating costs…'
+  try{
+   const d=await details(s)
+   const q=await previewCost(d,s.account.address)
+   if(id!==revision||s!==connected())return
+   out.innerHTML=line('Available',sol(q.balance))+line('Network fee',sol(q.fee))+line('Account costs',sol(q.total-q.fee-Number(d.buy)))+line('First buy',sol(Number(d.buy)))+line('Estimated debit',sol(q.total))+line('Balance after',sol(q.balance-q.total))+'<small>Estimate only. Checked again before signing.</small>'
+  }catch(err){if(id===revision&&s===connected())out.textContent=err.message}
+ })
+ form.onsubmit=safe(async()=>{
+  const s=connected(),id=revision
+  if(!s){choose();return}
+  const d=await details(s)
+  required(id===revision,'Details changed. Review and try again.')
   const next=await authorize(s,checkConnected,d,image)
+  next.draftId=target
+  next.draftSnapshot=loadDraft(target)
+  required(id===revision,'Draft changed. Review the current details and sign again.')
   await save(next)
   show();$('#journey').scrollIntoView({block:'start'})
  })
@@ -147,7 +197,7 @@ function launch(){
   })
  }
  function show(){
-  clearTimeout(timer);plan=null;preview()
+  clearTimeout(timer);clearInterval(clock);plan=null;preview()
   form.hidden=!!entry
   $('.pressgrid').classList.toggle('reviewing',!!entry)
   if(!entry){step('');return}
@@ -160,7 +210,7 @@ function launch(){
    '<details><summary>View signed record</summary><textarea id="rawrecord" readonly></textarea></details><p id="awaiting">Waiting for GitHub validation. Submit within 30 minutes of signing.</p><details><summary>Issue submitted but still waiting?</summary><p>Allow GitHub Actions to validate the record. Use the issue number in <a class="link" target="_blank" rel="noopener" href="workspace/">Workspace</a> to check for rejection. Keep this tab open.</p></details><button id="checkmeta" class="btn">Check now</button> <button id="renew" class="btn">Renew signature</button>'+resetBtn)
   $('#rawrecord').value=entry.body
   bind('copyMeta',async()=>{try{await navigator.clipboard.writeText(entry.body);$('#copyMeta').textContent='Copied'}catch{$('#rawrecord').parentNode.open=true;$('#rawrecord').select();message('Copy the selected text manually.')}})
-  bind('renew',async()=>{await save(await authorize(connected(),checkConnected,d,entry.image,entry.pair));show()})
+  bind('renew',async()=>{await save({...entry,...await authorize(connected(),checkConnected,d,entry.image,entry.pair)});show()})
   bind('checkmeta',inspect);discard();later(inspect,1000)
  }
  async function inspect(){
@@ -184,15 +234,24 @@ function launch(){
  }
  async function estimate(){
   const current=entry,d=current.record
-  plan=null;$('#estimate').textContent='Simulating on Solana mainnet…'
+  clearInterval(clock);plan=null;$('#estimate').textContent='Simulating on Solana mainnet…'
   try{
    await check(d)
    const q=await quote(d)
    if(current!==entry)return
    plan=q
    $('#estimate').innerHTML=line('Balance',sol(q.balance))+line('Network fee',sol(q.fee))+line('Account costs',sol(q.total-q.fee-Number(d.buy)))+(q.tokens?line('Expected tokens',fmt(Number(q.tokens)/1e6))+line('Minimum tokens',fmt(Number(q.min)/1e6)):'')+line('Estimated total',sol(q.total))+
-    '<p>One mainnet transaction. Network fees may apply even if execution fails. Refresh after 45 seconds.</p><label class="ack"><input type="checkbox" id="agree"> I checked the mint details, costs and permanent fee allocation.</label><button id="approve" class="btn primary wide" disabled>Sign & launch</button>'
-   $('#agree').onchange=()=>{$('#approve').disabled=!$('#agree').checked}
+    '<p>One mainnet transaction. Network fees may apply even if execution fails. <span id="remaining"></span></p><label class="ack"><input type="checkbox" id="agree"> I checked the mint details, costs and permanent fee allocation.</label><button id="approve" class="btn primary wide" disabled>Sign & launch</button>'
+   const countdown=()=>{
+    if(!$('#remaining')||plan!==q)return
+    const seconds=Math.max(0,Math.ceil((q.created+45000-Date.now())/1000))
+    $('#remaining').textContent=seconds?'Estimate expires in '+seconds+'s.':'Estimate expired. Refresh to review the latest cost.'
+    $('#agree').disabled=!seconds
+    $('#approve').disabled=!seconds||!$('#agree').checked
+    if(!seconds)clearInterval(clock)
+   }
+   $('#agree').onchange=countdown
+   clock=setInterval(countdown,1000);countdown()
    bind('approve',async()=>{
     required($('#agree').checked&&plan===q,'Review a fresh quote.')
     await check(d)
@@ -210,9 +269,11 @@ function launch(){
   if(current!==entry||result==='pending')return
   clearTimeout(timer)
   if(result==='done'){
+   let stored=false
+   try{saveReceipt(current);stored=true;if(current.draftSnapshot&&JSON.stringify(current.draftSnapshot)===JSON.stringify(loadDraft(current.draftId)))clearDraft(current.draftId)}catch{}
    await store(d.creator,null)
    if(current!==entry)return
-   step('<div class="cstep">Launch finalized</div><p>'+d.mint+'</p><div class="go">'+link('coin/?mint='+d.mint,'View coin')+link('launch/','Launch another',true)+'</div><p>'+outside('https://solscan.io/tx/'+current.sig,'View transaction')+' · '+outside('https://pump.fun/coin/'+d.mint,'Trade on Pump.fun')+'</p>')
+   step('<div class="cstep">Launch finalized</div><p>'+(stored?'<a class="link" href="workspace/#launches">Receipt saved in Workspace</a>':'Save the transaction link now. Browser storage is unavailable.')+'</p><p>'+d.mint+'</p><div class="go">'+link('coin/?mint='+d.mint,'View coin')+link('launch/','Launch another',true)+'</div><p>'+outside('https://solscan.io/tx/'+current.sig,'View transaction')+' · '+outside('https://pump.fun/coin/'+d.mint,'Trade on Pump.fun')+'</p>')
   }else{
    step('<div class="cstep">Transaction '+result+'</div><p>'+outside('https://solscan.io/tx/'+current.sig,'Check receipt')+'</p><button class="btn" id="retry">Review again</button>')
    bind('retry',async()=>{await save({...current,sig:null});show()})
@@ -220,7 +281,7 @@ function launch(){
  }
  async function resume(){
   const id=++epoch,s=connected()
-  entry=null;show();message('')
+  entry=null;revision++;$('#early').textContent='';show();message('')
   if(!s)return
   try{const stored=await store(s.account.address);if(id===epoch){entry=stored;show()}}catch(err){message(err.message)}
  }
@@ -254,25 +315,42 @@ function chart(samples,unit,source){
  svg.onpointerleave=()=>point(samples.length-1);point(samples.length-1)
 }
 function board(detail){
- const mint=query.get('mint')
+ const mint=query.get('mint'),project=/^[1-9]\d{0,9}$/.test(query.get('project'))?Number(query.get('project')):0
  $('#press').innerHTML=head('Mainnet / Pump.fun',detail?'Coin record':'Coins',detail?'Onchain identity, creator allocation and market activity.':'BidBrick launches with a finalized mint and verified Pump curve.',detail?link('coins/','All coins',true):link('launch/','Launch a coin'))+
- '<div class="coinbar">'+(detail?'':'<input id="filtermint" type="search" aria-label="Find a coin" placeholder="Search name, ticker or mint">')+'<small id="stream" role="status">Checking Solana…</small><button class="btn" id="reload">Refresh</button></div><div id="coinrows"></div>'
+ '<div class="coinbar"><small id="stream" role="status">Checking Solana…</small><button class="btn" id="reload">Refresh</button></div>'+
+ (detail?'':'<div class="sortbar"><input id="filtermint" type="search" aria-label="Find a coin" placeholder="Name, ticker, wallet or mint"><select id="coinview" aria-label="Coin selection"><option value="">All launches</option><option value="projects">Supports a project</option><option value="solo">Independent</option><option value="mine">My launches</option><option value="saved">Saved coins</option></select><select id="coinorder" aria-label="Sort coins"><option value="">Recently submitted</option><option value="share">Highest project share</option><option value="cap">Market cap · USD</option><option value="volume">24h volume · USD</option></select><small id="matches"></small></div>'+(project?'<p>Linked to <a class="link" href="project/?id='+project+'">Project #'+project+'</a> · <a class="link" href="coins/">Clear project filter</a></p>':''))+'<div id="coinrows"></div>'
  let rows=[],busy=false,page=0,interval=5,seq=0,local=[],currency='',name='',stamp=0,history=[],historyPool=''
+ let loaded=false
  const areaReady=()=>$('#copymint')||$('.tile')
  const render=()=>{
   const area=$('#coinrows')
-  if(!rows.length){seq++;area.innerHTML='<div class="quiet">'+pressArt+'<h2>'+(detail?'No verified coin at this address':'The first launch starts here')+'</h2><p>'+(detail?'Check the mint or wait for Solana finality and refresh.':'Only confirmed launches appear here. Start with a coin or find an open project to support.')+'</p><div class="go">'+link('launch/','Launch a coin')+link('projects/','Browse projects',true)+'</div></div>';return}
+  if(!loaded)return
+  if(!detail&&$('#coinview').value==='mine'&&!connected()){
+   $('#matches').textContent=''
+   area.innerHTML='<div class="quiet"><h2>My launches</h2><p>Connect your creator wallet to filter verified launches. No signature is required.</p><button id="showmine" class="btn primary">Connect wallet</button></div>'
+   $('#showmine').onclick=choose
+   return
+  }
+  if(!rows.length&&(detail||(!project&&!$('#coinview').value))){seq++;if(!detail)$('#matches').textContent='';area.innerHTML='<div class="quiet">'+pressArt+'<h2>'+(detail?'No verified coin at this address':'The first launch starts here')+'</h2><p>'+(detail?'Check the mint or wait for Solana finality and refresh.':'Only confirmed launches appear here. Start with a coin or find an open project to support.')+'</p><div class="go">'+link('launch/','Launch a coin')+link('projects/','Browse projects',true)+'</div></div>';return}
   if(!detail){
    const q=$('#filtermint').value.trim().toLowerCase().replace(/^\$/,'')
-   const items=rows.filter(d=>[d.mint,d.name,d.symbol].join(' ').toLowerCase().includes(q))
+   const group=$('#coinview').value
+   const items=filterCoins(rows,{text:q,group,order:$('#coinorder').value,creator:connected()?.account.address,project,watch:watchList()})
+   $('#matches').textContent=items.length+' of '+rows.length+' verified'
    page=Math.min(page,Math.max(0,Math.ceil(items.length/12)-1))
-   area.innerHTML='<div class="coingrid">'+items.slice(12*page,12*page+12).map(d=>'<a class="tile" href="coin/?mint='+d.mint+'"><div class="identity"><img src="'+asset(d.mint,'jpg')+'" alt=""><div><h3>'+esc(d.name)+'</h3><strong>$'+esc(d.symbol)+'</strong></div></div>'+line('Price',value(d))+line('Market cap',cap(d))+line('Project',d.project?'#'+d.project+' · '+d.bps/100+'%':'Independent')+line('Mint',short(d.mint))+'</a>').join('')+'</div>'+(!items.length?'<p>No matching coins.</p>':'')+(items.length>12?'<div class="go"><button class="btn" id="prev">Previous</button> '+(page+1)+' / '+Math.ceil(items.length/12)+' <button class="btn" id="next">Next</button></div>':'')
+   area.innerHTML='<div class="coingrid">'+items.slice(12*page,12*page+12).map(d=>'<a class="tile" href="coin/?mint='+d.mint+'"><div class="identity"><img src="'+asset(d.mint,'jpg')+'" alt=""><div><h3>'+esc(d.name)+'</h3><strong>$'+esc(d.symbol)+'</strong></div></div>'+line('Price',value(d))+line('Market cap',cap(d))+line('24h volume',dollars(d.pool?.volume?.h24))+line('Project',d.project?'#'+d.project+' · '+d.bps/100+'%':'Independent')+line('Mint',short(d.mint))+'</a>').join('')+'</div>'+(!items.length?'<div class="quiet"><h2>'+(group==='saved'&&!q?'No saved coins in this view':project?'No matching linked coins':'No matching coins')+'</h2><p>'+(group==='saved'?'Open a coin and use Save coin to add it here.':'Try another filter or start a new launch.')+'</p>'+link(project?'launch/?project='+project:'launch/','Launch a coin',true)+'</div>':'')+(items.length>12?'<div class="go"><button class="btn" id="prev">Previous</button> '+(page+1)+' / '+Math.ceil(items.length/12)+' <button class="btn" id="next">Next</button></div>':'')
    if($('#prev')){for(const n of ['prev','next']){const b=$('#'+n),back=n==='prev';b.disabled=back?!page:(page+1)*12>=items.length;b.onclick=()=>{page+=back?-1:1;render()}}}
    return
   }
   const d=rows[0],pool=d.pool
   area.innerHTML='<div class="identity"><img src="'+asset(mint,'jpg')+'" alt=""><div><h2>'+esc(d.name)+'</h2><strong>$'+d.symbol+'</strong></div></div><p>'+esc(d.description)+'</p><div class="go">'+link('https://pump.fun/coin/'+mint,'Trade on Pump.fun')+['website','twitter','telegram'].map((k,i)=>d[k]?outside(d[k],['Website','X','Telegram'][i]):'').join(' ')+'</div><div class="pressgrid"><div><div class="cstep">Price history <select id="tf" aria-label="Candle duration">'+[1,5,15,60].map(n=>'<option value="'+n+'" '+(interval===n?'selected':'')+'>'+n+' min</option>').join('')+'</select></div><div id="plot">Reading market history…</div>'+
   line('Price',value(d))+line('Market cap',cap(d))+line('24h volume',dollars(pool?.volume?.h24))+line('Liquidity',dollars(pool?.liquidity?.usd))+line('Supply',fmt(d.supply))+'<p>'+ (pool?outside('https://dexscreener.com/solana/'+pool.pairAddress,'Dexscreener')+' · ':'')+outside('https://solscan.io/account/'+d.curve,'Pump curve')+'</p><small>Before USD data is available, SOL estimates use the active Pump reserve ratio and current supply. Missing data is never counted as zero.</small></div><div class="cnote"><h3>Launch record</h3>'+line('Mint',outside('https://solscan.io/token/'+mint,mint))+'<button class="btn" id="copymint">Copy mint</button>'+line('Creator',outside('https://solscan.io/account/'+d.creator,d.creator))+line('Creator fees',(10000-d.bps)/100+'%')+line('Project fees',d.bps/100+'%')+(d.bps?line('Fee config',outside('https://solscan.io/account/'+d.config,short(d.config))):'')+(d.project?line('Wallet',outside('https://solscan.io/account/'+d.recipient,d.recipient))+'<p><a class="link" href="project/?id='+d.project+'">Project #'+d.project+' · '+esc(name)+'</a></p>'+link('offer/?id='+d.project+'&mint='+mint,'Propose a USDC grant',true):'')+'<p>'+outside(asset(mint),'Metadata')+' · '+outside(github+'/issues/'+d.issue,'Launch request')+'</p><small>Creator fee allocation is separate from project acceptance or endorsement.</small></div></div>'
+  const save=document.createElement('button')
+  save.className='btn';save.id='watchcoin'
+  const mark=on=>{save.textContent=on?'Saved · Remove':'Save coin';save.setAttribute('aria-pressed',String(on))}
+  mark(watchList().has(mint))
+  save.onclick=()=>{try{mark(toggleWatch(mint))}catch{save.textContent='Storage unavailable'}}
+  $('#copymint').after(save)
   $('#copymint').onclick=async()=>{try{await navigator.clipboard.writeText(mint);$('#copymint').textContent='Copied'}catch{$('#copymint').textContent='Select the address above'}}
   $('#tf').onchange=e=>{interval=Number(e.target.value);plot(d)}
   plot(d)
@@ -298,7 +376,7 @@ function board(detail){
   try{
    const data=await read('launches')
    const entries=data.filter(d=>!detail||d.mint===mint).map(d=>({...coin(d),issue:Number(d.issue)}))
-   rows=await listings(entries)
+   rows=await listings(entries);loaded=true
    if(detail&&rows.length&&rows[0].project&&!name)name=await projects().then(ps=>ps.get(rows[0].project)?.d.title||'').catch(()=>'')
    if(rows.length){
     if(!areaReady())render()
@@ -315,7 +393,14 @@ function board(detail){
   }catch(err){$('#stream').textContent='Update failed. '+err.message}
   finally{busy=false;$('#reload').disabled=false}
  }
- if(!detail)$('#filtermint').oninput=()=>{page=0;render()}
+ if(!detail){
+  if(['projects','solo','mine','saved'].includes(query.get('view')))$('#coinview').value=query.get('view')
+  const reset=()=>{page=0;render()}
+  $('#filtermint').oninput=reset
+  $('#coinorder').onchange=$('#coinview').onchange=reset
+  document.addEventListener('walletchanged',()=>{if($('#coinview').value==='mine')reset()})
+  window.addEventListener('storage',()=>{if($('#coinview').value==='saved')reset()})
+ }
  $('#reload').onclick=refresh
  document.addEventListener('visibilitychange',refresh)
  refresh();setInterval(refresh,20000)

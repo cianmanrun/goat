@@ -28,12 +28,12 @@ export async function stageCoin(issue,log,folder='records'){
  }catch{return {reason:'Invalid coin data, image, recipient or expired wallet signature. Review and resubmit from Launch.'}}
  const file=folder+'/launches.json',index=existsSync(file)?JSON.parse(readFileSync(file)):[]
  const found=index.find(c=>c.mint===d.mint)
- if(found)return found.issue===issue.number?{log}:{reason:'Mint already registered.'}
+ if(found)return found.issue===issue.number?{log,mint:d.mint,project:d.project}:{reason:'Mint already registered.'}
  mkdirSync(folder+'/assets',{recursive:true})
  const path=folder+'/assets/'+d.mint
  writeFileSync(path+'.jpg',jpeg)
  writeFileSync(path+'.json',JSON.stringify(metadata(d))+'\n')
  index.unshift({...d,issue:issue.number,at:Date.parse(issue.created_at),art:await digest(jpeg)})
  writeFileSync(file,JSON.stringify(index)+'\n')
- return {log,project:d.project}
+ return {log,mint:d.mint,project:d.project}
 }

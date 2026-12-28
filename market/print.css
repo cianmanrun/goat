@@ -211,3 +211,8 @@ aside{border-top:2px dotted var(--blue)}
 @media(max-width:830px){.lead .drawing{display:none}}
 @media(max-width:829px){.workshop{padding-bottom:calc(min(72vw,410px) + 32px)}}
 @media(max-width:540px){.ideas .drawing{margin:-21px -21px 19px}}
+
+/* Leave clearance above the worker when the crane scores a hit. */
+@media(min-width:830px) and (max-width:1015px){
+ .workshop .controls{bottom:21%}
+}

@@ -229,10 +229,46 @@ export function workshop(){
   }
   size()
  }
+ // A 16-column worker. The original 16x16 brand image sits above these rows.
+ const overalls=[
+  '    GGbbbbGG    ',
+  '   wYGbbBBGYw   ',
+  '  wYYGgbBBgGYY  ',
+  '  YYbWgBBBgwGY  ',
+  '  YbbYwbbbYwBb  ',
+  '  bBbYwBBBgYBb  ',
+  ' wwWbGGbbBGGwWw ',
+  ' WwWbkkkwwkkwWw ',
+  '  wbttgBGGbBbw  ',
+  '    ttBBBBBB    ',
+  '    bbBBkbBB    ',
+  '    bbBB bbB    ',
+  '    bbbb bbb    ',
+  '   kkkkt kkkt   ',
+  '   tttttt ttttt ',
+  '   kkkkkk kkkkk '
+ ]
+ const cloth={G:'#cb7629',g:'#f1b449',Y:'#ffb838',b:'#50769b',B:'#8fc0ff',w:'#fff2bf',W:'#f2ecdc',k:'#282431',t:'#925522'}
+ const worker=document.createElement('canvas')
+ let workerX=0,workerY=0
+ function buildSprite(unit){
+  worker.width=16*unit;worker.height=(16+overalls.length)*unit
+  const painter=worker.getContext('2d')
+  painter.imageSmoothingEnabled=false
+  if(face.naturalWidth)painter.drawImage(face,0,0,worker.width,worker.width)
+  overalls.forEach((row,j)=>[...row].forEach((key,i)=>{
+   if(key===' ')return
+   painter.fillStyle=cloth[key]
+   painter.fillRect(i*unit,(j+16)*unit,unit,unit)
+  }))
+ }
  function builder(){
-  const k=Math.round((mobile?11:w<1000?9:12)*dx/16)*16
-  const leftX=mobile?origin+4:origin-3-k/dx
+  const unit=Math.max(1,Math.round((mobile?9.7:w<1000?7.7:9.2)*dx/16))
+  buildSprite(unit)
+  const leftX=mobile?origin+4:origin-3-worker.width/dx
   const bottom=mobile?base:ground
+  workerX=Math.round(leftX*dx)
+  workerY=Math.round((bottom+.18)*dy)-worker.height
   if(!mobile){
    const count=w<1150?0:w<1320?1:2
    for(let i=0;i<count;i++){
@@ -241,15 +277,11 @@ export function workshop(){
     art(a,ground-5,['+=====+','|\\   /|','| >X< |','|/   \\|','+=====+'],i===1?'#75644c':'#a1875b')
    }
   }
-  const l=Math.round(leftX*dx),y=Math.round(bottom*dy)
-  if(face.naturalWidth){
-   c.imageSmoothingEnabled=false
-   c.drawImage(face,l,y-k,k,k)
-   c.imageSmoothingEnabled=true
-  }
  }
  function draw(){
   ctx.drawImage(layer,0,0)
+  const hop=hit?.ok&&!paused?Math.max(0,Math.sin(Math.min(1,(t-hit.start)/.42)*Math.PI)):0
+  ctx.drawImage(worker,workerX,workerY-Math.round(hop*dy*1.35))
   for(const [j,k] of sky)if(k<top-8||j<left-10)text(j,k,Math.sin(t*1.4+j)>.7?'+':'.',Math.sin(t*1.4+j)>.7?'#b6bcc1':'#484746')
   text(mast,top-8,'*',Math.sin(t*3)>0?'#ff8866':white)
   const diameter=coinR*2*dx/dy

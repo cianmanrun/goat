@@ -1,0 +1,40 @@
+name: Record public marketplace submission
+on:
+  issues:
+    types: [opened]
+permissions:
+  contents: write
+jobs:
+  record:
+    if: startsWith(github.event.issue.title, '[RIC/') && github.event.issue.user.type == 'User'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          path: records
+          ref: market-data
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Check identity and transition then append
+        run: |
+          set -eu
+          git -C records config user.name 'github-actions[bot]'
+          git -C records config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          for attempt in 1 2 3 4 5; do
+            git -C records fetch origin market-data
+            git -C records switch --detach FETCH_HEAD
+            node pages/record.mjs
+            git -C records add market.json
+            git -C records diff --cached --quiet && exit 0
+            git -C records commit -m "Record issue #$NUMBER"
+            if git -C records push origin HEAD:market-data; then exit 0; fi
+            sleep $((attempt*2))
+          done
+          exit 1
+        env:
+          NUMBER: ${{ github.event.issue.number }}

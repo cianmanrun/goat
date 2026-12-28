@@ -1,0 +1,29 @@
+"""Publish the market with the original archive's typesetting and components."""
+from pathlib import Path
+import shutil, json
+out=Path('_site')
+src=Path('market')
+routes={'':'Home','projects':'Projects','project':'Project','post':'Post a project','communities':'Communities','deliveries':'Deliveries','workspace':'Workspace','guide':'How it works','offer':'Make an offer'}
+def build():
+    # A clean staging directory prevents the old archive from leaking into production.
+    if out.exists() and any(out.iterdir()):
+        raise SystemExit('Use a fresh checkout or an empty _site directory.')
+    (out/'theme/chunks').mkdir(parents=True,exist_ok=True)
+    static=Path('site/_next/static')
+    shutil.copytree(static/'media',out/'theme/media')
+    shutil.copyfile(next((static/'chunks').glob('*.css')),out/'theme/chunks/goat.css')
+    for f in src.iterdir():
+        if f.is_file() and f.suffix in ('.svg','.mjs','.css'):shutil.copyfile(f,out/f.name)
+    template=(src/'index.html').read_text(encoding='utf8')
+    for path,title in routes.items():
+        folder=out/path
+        folder.mkdir(exist_ok=True)
+        html=template.replace('__BASE__','../' if path else './').replace('__PAGE__',path or 'home').replace('__TITLE__',title+' · Reverse ICO' if path else 'Reverse ICO')
+        (folder/'index.html').write_text(html,encoding='utf8')
+    aliases={'explore':'projects','launch':'post','register':'post','network':'communities','copies':'deliveries','leaderboard':'deliveries','how-it-works':'guide','mind':'guide','opt-out':'guide','admin':'workspace'}
+    for old,new in aliases.items():
+        (out/old).mkdir(exist_ok=True)
+        (out/old/'index.html').write_text(f'<!doctype html><title>Reverse ICO</title><meta http-equiv="refresh" content="0;url=../{new}/"><a href="../{new}/">Reverse ICO</a>',encoding='utf8')
+    (out/'.nojekyll').touch()
+    (out/'404.html').write_text('<!doctype html><title>Reverse ICO</title><body style="background:#141413;color:white;font:20px monospace;padding:8vw">This page is no longer available. <a style="color:#8fc0ff" href="/goat/">Open Reverse ICO</a>',encoding='utf8')
+if __name__=='__main__':build()

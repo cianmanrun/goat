@@ -41,53 +41,102 @@ function put(k,v){try{if(v===null)localStorage.removeItem(key+k);else localStora
 let saved=get('watch',[]),log=[],list=[],data=replay([]),ready=false,problem='',busy=false,timer
 function say(t){$('#notice').textContent=t;clearTimeout(timer);timer=setTimeout(()=>$('#notice').textContent='',4500)}
 const drawings={
- projects:[
- '     _______       _______ ',
- '    / _____/|     / _____/|',
- '   / /____/ |    / /____/ |',
- '  /_______/ /   /_______/ /',
- '  |  [=]  |/    |  [=]  |/ ',
- '  +-------+     +-------+  '],
- post:[
- '    __________________   ',
- '   |  ___   ____     /   ',
- '   | |___|  ____    /    ',
- '   |               / +   ',
- '   | =============  /|   ',
- '   | ============  / /   ',
- '   |______________/ /    ',
- '    ---------------      '],
- communities:[
- '              ___             ',
- '    ___      /###\\      ___   ',
- '   /###\\    =======    /###\\  ',
- '  =======   | o o |   ======= ',
- '  | o o |   |__v__|   | o o | ',
- '  |__v__|  /|     |\\  |__v__| ',
- ' /|     |\\/_|_____|_\\/|     |\\'],
- deliveries:[
- '        ____________     ',
- '       /     /     /|    ',
- '      /_____/_____/ |    ',
- '      |     |     | |    ',
- '      |    [v]    | /    ',
- '      |___________|/     '],
- workspace:[
- '   .------------------.   ',
- '   | > _              |   ',
- '   |     [  +  ]      |   ',
- '   |                  |   ',
- '   +------------------+   ',
- '         _|____|_         ',
- '     ___/________\\___     '],
- guide:[
- '   ________   ________   ',
- '  / =====  \\ / =====  \\  ',
- ' |  -----   |  -----   | ',
- ' |  -----   |  -----   | ',
- ' |  _____   |  _____   | ',
- ' |_/     \\__|_/     \\__| '],
- offer:['     _______','   /         \\','  |  U S D C  |','   \\_________/','   (_________)','   (_________)']
+ "projects": [
+  "     ____       ________",
+  "    / __ \\____ /__ /__ /|",
+  "   / /_/ /---/|__ /__ / |",
+  "  /_____/---/ |______/_/|",
+  "  |     |  |  |  ==  | /|",
+  "  | [=] |  | /|______|/ |",
+  "  |_____|__|/ |  ==  | /",
+  "              |______|/"
+ ],
+ "post": [
+  "    .-----------------.",
+  "    | .----.  ======  |",
+  "    | | :: |  -----   |    __",
+  "    | '----'  ----    |   /_/",
+  "    |                 |  / /",
+  "    | -------------   | / /",
+  "    | ---------       |/_/",
+  "    |             ... /_/",
+  "    '-----------------'"
+ ],
+ "communities": [
+  "            .-------.",
+  "            | @   @ |",
+  "            '---+---'",
+  "                |",
+  "       +--------+--------+",
+  "       |        |        |",
+  "    .--+--.  .--+--.  .--+--.",
+  "    |  #  |  |  #  |  |  #  |",
+  "    '-----'  '-----'  '-----'"
+ ],
+ "deliveries": [
+  "         _______________",
+  "        /     / /      /|",
+  "       /     / /      / |",
+  "      /_____/ /______/  |",
+  "      |     | |      |  |",
+  "      |     |_|      |  |",
+  "      |  [=]    ^ ^  |  /",
+  "      |  ---    | |  | /",
+  "      |______________|/"
+ ],
+ "workspace": [
+  "    .-------------------.",
+  "    | +----------------+ |",
+  "    | | $ ./build      | |",
+  "    | | [#####---]     | |",
+  "    | | > _            | |",
+  "    | +----------------+ |",
+  "    '--------.  .--------'",
+  "        ____/____\\____",
+  "       /_=_=_=_=_=_=_/"
+ ],
+ "guide": [
+  "     _________     _________",
+  "    /  ===    \\___/    ===  \\",
+  "   |  ------   | |  ------   |",
+  "   |  ----     | |  -----    |",
+  "   |    ___    | |  ------   |",
+  "   |  ------   | |  -------  |",
+  "   |___________| |___________|",
+  "   '-----------\\_/-----------'"
+ ],
+ "offer": [
+  "           _________",
+  "          (_________)",
+  "          (_________)",
+  "      ____|_________|",
+  "     (________)=====)",
+  "     (________)=====)",
+  "     (________)=====)",
+  "     (________)=====)"
+ ],
+ "arcade": [
+  "         \\   /",
+  "       ___\\_/___",
+  "      /         \\",
+  "     /___________\\",
+  "     |  .-----.  |",
+  "     |  | >_< |  |",
+  "     |  '-----'  |",
+  "    /  +   o o   /|",
+  "   /____________/ |",
+  "   |  [insert]  |/"
+ ],
+ "gallery": [
+  "          ___________",
+  "         /  ______  /|",
+  "    .--------------. |",
+  "    | o     /\\     | |",
+  "    |     _/  \\    | |",
+  "    |  /\\/     \\   | |",
+  "    |_/  \\______\\__| /",
+  "    |______________|/"
+ ]
 }
 function diagram(key){return drawings[key]?'<pre class="drawing" aria-hidden="true">'+esc(drawings[key].join('\n'))+'</pre>':''}
 function heading(k,h,p){return '<div class="lead">'+diagram(page)+'<div class="ey">'+k+'</div><h1>'+h+'</h1><p>'+p+'</p></div>'}
@@ -98,11 +147,46 @@ const tag=t=>'<span class="state">'+esc(t)+'</span>'
 const metrics=items=>'<div class="metrics">'+items.map(([k,v])=>'<div><small>'+esc(k)+'</small><b>'+esc(v)+'</b></div>').join('')+'</div>'
 const detail=(h,t)=>'<details><summary>'+h+'</summary><p>'+t+'</p></details>'
 const signs=[
- [' +----+.',' | === |',' | --  |',' | --- |',' +-----+'],
- ['    ___ ','  _(_$_)',' (_$_)==','  ===[ ]','  ======'],
- ['   /\\   ','  /  \\  ',' < /  > ','  \\_V/  ','   \\/   '],
- ['  ____  ',' /__ /| ','|  + | |','|___|/  ','        '],
- [' +-----+',' |    /|',' | \\ / |',' |  V  |',' +-----+']
+ [
+  " .------.",
+  " | ===  |",
+  " | ---  |",
+  " | ---- |",
+  " | ___  |",
+  " '------'"
+ ],
+ [
+  "     ___",
+  "    (___)",
+  " ___(___)",
+  "(___)===)",
+  "(___)===)",
+  "(___)===)"
+ ],
+ [
+  "  .----.",
+  " (  []  )",
+  "  '----'",
+  "   /||\\",
+  "  / || \\",
+  " <__||__>"
+ ],
+ [
+  "  ______",
+  " /__|__/|",
+  " |  |  ||",
+  " |  '  ||",
+  " |  +  |/",
+  " '-----'"
+ ],
+ [
+  " .------.",
+  " |     /|",
+  " |    / |",
+  " | \\ /  |",
+  " |  V   |",
+  " '------'"
+ ]
 ]
 const tabrow=()=>'<div class="steps">'+order.map((s,i)=>'<button data-step="'+i+'"><pre aria-hidden="true">'+esc(signs[i].join('\n'))+'</pre><div><span>0'+(i+1)+'</span>'+s+'</div></button>').join('')+'</div><div id="steptext"></div>'
 function setStep(i){
@@ -110,7 +194,7 @@ function setStep(i){
  $$('[data-step]').forEach((b,n)=>b.setAttribute('aria-pressed',String(i===n)))
  $('#steptext').innerHTML='<div><h3>'+h+'</h3><p>'+p+'</p></div>'+btn(url,label,true)
 }
-function ideas(count=6){return '<div class="ideas">'+presets.slice(0,count).map(([n,c,s],i)=>'<a href="post/?idea='+i+'">'+diagram(['workspace','offer','projects','communities','deliveries','guide'][i])+'<small>'+c+'</small><h3>'+n+'</h3><p>'+s+'</p><span class="link">Use this brief</span></a>').join('')+'</div>'}
+function ideas(count=6){return '<div class="ideas">'+presets.slice(0,count).map(([n,c,s],i)=>'<a href="post/?idea='+i+'">'+diagram(['workspace','offer','arcade','communities','gallery','guide'][i])+'<small>'+c+'</small><h3>'+n+'</h3><p>'+s+'</p><span class="link">Use this brief</span></a>').join('')+'</div>'}
 const questions=[
  ['Is this a token sale?','No. Developers publish product ideas. Representatives of existing meme communities propose grants in USDC. There is no sale of tokens, ownership or investment returns.'],
  ['Who can publish?','You need a GitHub account to post a record. The same account must complete later actions. You can read, compare, save and draft without signing in.'],
@@ -178,7 +262,7 @@ function activity(){
 }
 
 function home(){
- return '<div class="workshop"><canvas id="yard" tabindex="0" aria-label="Crane game. Use left and right arrows and press Space to drop the coin."></canvas><div class="intro"><div class="kicker">Reverse ICO marketplace</div><h1>First the meme.<br>Then the product.</h1><p>Developers pitch what they want to build. Meme communities compete to fund it. The developer chooses a partner.</p><div class="go">'+btn('post/','Post a project')+btn('projects/','Explore projects',true)+'</div><div class="origin">'+ext('https://x.com/toly/status/1810289097849651667','Inspired by @toly’s Reverse ICO idea')+'</div></div><div class="controls" role="group" aria-label="Crane game controls"><span id="playstatus" aria-live="polite">Drop the coin on the blue pad.</span><div><button data-crane="-10" aria-label="Left">←</button><button data-crane="10" aria-label="Right">→</button><button data-crane="drop">Drop</button><button id="pause">Pause</button></div></div></div><div class="how">'+tabrow()+'</div><div class="wrap home"><section><div class="subcap">Marketplace</div><div class="between"><h2>Open proposals</h2>'+btn('projects/','All projects',true)+'</div>'+meter()+'<div id="latest"></div></section>'+paths()+'<section><div class="subcap">Starter briefs</div><h2>What could you build?</h2><p>Starting points for your own proposal. These briefs have no sponsor attached.</p>'+ideas(3)+'</section>'+planner()+'<section><div class="subcap">Public records</div><h2>From offer to release</h2><div id="progress"></div></section><section><h2>Before you start</h2>'+faq(4)+'<div class="go">'+btn('guide/','Read the full guide',true)+'</div></section></div>'
+ return '<div class="workshop"><canvas id="yard" tabindex="0" aria-label="ASCII tower crane above the BidBrick sign and pixel builder. Use the left and right arrows and press Space to drop the Solana coin onto the blue pad."></canvas><div class="intro"><div class="kicker">Reverse ICO marketplace</div><h1>First the meme.<br>Then the product.</h1><p>Developers pitch what they want to build. Meme communities compete to fund it. The developer chooses a partner.</p><div class="go">'+btn('post/','Post a project')+btn('projects/','Explore projects',true)+'</div><div class="origin">'+ext('https://x.com/toly/status/1810289097849651667','Inspired by @toly’s Reverse ICO idea')+'</div></div><div class="controls" role="group" aria-label="Crane game controls"><span id="playstatus" aria-live="polite">Drop the coin on the blue pad.</span><div><button data-crane="-10" aria-label="Left">←</button><button data-crane="10" aria-label="Right">→</button><button data-crane="drop">Drop</button><button id="pause">Pause</button></div></div></div><div class="how">'+tabrow()+'</div><div class="wrap home"><section><div class="subcap">Marketplace</div><div class="between"><h2>Open proposals</h2>'+btn('projects/','All projects',true)+'</div>'+meter()+'<div id="latest"></div></section>'+paths()+'<section><div class="subcap">Starter briefs</div><h2>What could you build?</h2><p>Starting points for your own proposal. These briefs have no sponsor attached.</p>'+ideas(3)+'</section>'+planner()+'<section><div class="subcap">Public records</div><h2>From offer to release</h2><div id="progress"></div></section><section><h2>Before you start</h2>'+faq(4)+'<div class="go">'+btn('guide/','Read the full guide',true)+'</div></section></div>'
 }
 function guide(){
  return scope('Field guide','How BidBrick works','A developer brings the idea. Existing communities compete to help make it real. No new coin is required.',

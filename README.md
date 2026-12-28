@@ -32,3 +32,7 @@ Pages deploys on pushes to main via .github/workflows/pages.yml. The original ar
 Enable GitHub Issues and Actions. The market-data branch starts with market.json containing an empty array. The records workflow needs write access to that branch. Each qualifying issues.opened event is processed as data only by pages/record.mjs. No user-provided code runs. The protocol uses a fenced JSON object with bidbrick set to 1, event type t and payload d. Issue numbers determine order. GitHub numeric user IDs authorize actions. Timestamps determine bidding and offer expiry.
 
 The shared validator in market/core.mjs rejects duplicate active bids by the same account, self-bids, expired offers, unauthorized transitions and reused transaction signatures. The log stores normalized opening events. Editing, deleting or closing issues does not retract them. Use withdrawal, closure or termination events. Maintainers control the repository and can change records. Use Git history for review. Re-run failed jobs after dependencies are accepted. Monitor Actions and ledger growth, and migrate to an indexed backend before exceeding the GitHub file or bandwidth limits.
+
+## Scene artwork
+
+The crane, sign and coin rim use a monospaced character grid. Both builder appearances use the same local SVG. The center of the coin uses the [Solana Foundation logomark](https://github.com/solana-foundation/solana-com/blob/main/apps/web/public/src/img/branding/solanaLogoMark.svg) from the [official brand kit](https://solana.com/branding). The crane game moves no funds.

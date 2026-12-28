@@ -86,3 +86,10 @@
  #press .journey span{display:block}
  #press .reviewing .cnote{margin-top:16px}
 }
+
+@media(min-width:821px) and (max-width:1030px){
+ #main .workshop .intro{top:5%}
+ #main .workshop .intro .go{gap:5px;margin-top:18px}
+ #main .workshop .intro .btn{font-size:14px;padding-inline:8px}
+ #main .workshop .controls{bottom:13%}
+}

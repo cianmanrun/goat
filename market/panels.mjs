@@ -8,7 +8,9 @@ export function bill(p){
  '<dl><dt>From · sponsor</dt><dd>'+payer+'</dd><dt>To · builder</dt><dd>'+recipient+'</dd><dt>USDC mint</dt><dd>'+USDC+'</dd><dt>Required memo</dt><dd>'+memo+'</dd></dl>'+
  '<details id="pay"><summary>Review Solana Pay request</summary><p>Use a wallet that supports SPL payments with a memo. Check the exact amount, recipient, mint and memo before signing. Cancel if any field differs. Your wallet may charge network fees.</p>'+
  '<canvas id="code" aria-label="Solana Pay QR for the transfer above"></canvas><div class="go"><a class="btn primary" href="'+url.replaceAll('&','&amp;')+'">Open wallet</a></div>'+
- '<p>Already sent? Wait until the payment is finalized. Submit its signature using the milestone action above. If verification fails, check the transaction before retrying. Do not send again.</p></details></section>'
+ '<p>Recipient or token account not found? Ask the builder to check that the listed wallet and its Solana USDC account are active. Do not send to a replacement address.</p>'+
+ '<p>A transfer with the wrong memo can still move funds. Check both wallet histories before retrying. Never pay twice.</p>'+
+ '<p>Already sent? Wait until the payment is finalized. Submit its signature using the milestone action above.</p></details></section>'
 }
 export function drawBill(p){
  const canvas=document.querySelector('#code')

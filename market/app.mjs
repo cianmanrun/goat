@@ -40,20 +40,77 @@ function get(k,v){try{return JSON.parse(localStorage.getItem(key+k))??v}catch{re
 function put(k,v){try{if(v===null)localStorage.removeItem(key+k);else localStorage.setItem(key+k,JSON.stringify(v));return true}catch{return false}}
 let saved=get('watch',[]),log=[],list=[],data=replay([]),ready=false,problem='',busy=false,timer
 function say(t){$('#notice').textContent=t;clearTimeout(timer);timer=setTimeout(()=>$('#notice').textContent='',4500)}
-function heading(k,h,p){return '<div class="lead"><div class="ey">'+k+'</div><h1>'+h+'</h1><p>'+p+'</p></div>'}
+const drawings={
+ projects:[
+ '     _______       _______ ',
+ '    / _____/|     / _____/|',
+ '   / /____/ |    / /____/ |',
+ '  /_______/ /   /_______/ /',
+ '  |  [=]  |/    |  [=]  |/ ',
+ '  +-------+     +-------+  '],
+ post:[
+ '    __________________   ',
+ '   |  ___   ____     /   ',
+ '   | |___|  ____    /    ',
+ '   |               / +   ',
+ '   | =============  /|   ',
+ '   | ============  / /   ',
+ '   |______________/ /    ',
+ '    ---------------      '],
+ communities:[
+ '              ___             ',
+ '    ___      /###\\      ___   ',
+ '   /###\\    =======    /###\\  ',
+ '  =======   | o o |   ======= ',
+ '  | o o |   |__v__|   | o o | ',
+ '  |__v__|  /|     |\\  |__v__| ',
+ ' /|     |\\/_|_____|_\\/|     |\\'],
+ deliveries:[
+ '        ____________     ',
+ '       /     /     /|    ',
+ '      /_____/_____/ |    ',
+ '      |     |     | |    ',
+ '      |    [v]    | /    ',
+ '      |___________|/     '],
+ workspace:[
+ '   .------------------.   ',
+ '   | > _              |   ',
+ '   |     [  +  ]      |   ',
+ '   |                  |   ',
+ '   +------------------+   ',
+ '         _|____|_         ',
+ '     ___/________\\___     '],
+ guide:[
+ '   ________   ________   ',
+ '  / =====  \\ / =====  \\  ',
+ ' |  -----   |  -----   | ',
+ ' |  -----   |  -----   | ',
+ ' |  _____   |  _____   | ',
+ ' |_/     \\__|_/     \\__| '],
+ offer:['     _______','   /         \\','  |  U S D C  |','   \\_________/','   (_________)','   (_________)']
+}
+function diagram(key){return drawings[key]?'<pre class="drawing" aria-hidden="true">'+esc(drawings[key].join('\n'))+'</pre>':''}
+function heading(k,h,p){return '<div class="lead">'+diagram(page)+'<div class="ey">'+k+'</div><h1>'+h+'</h1><p>'+p+'</p></div>'}
 function empty(h,p,links=''){return '<div class="empty">'+pic+'<div><h3>'+h+'</h3><p>'+p+'</p>'+links+'</div></div>'}
 const scope=(k,h,p,body)=>'<div class="wrap">'+heading(k,h,p)+body+'</div>'
 const meter=()=>'<div class="read"><span id="sync" role="status"></span><button class="link" data-refresh>Refresh</button></div>'
 const tag=t=>'<span class="state">'+esc(t)+'</span>'
 const metrics=items=>'<div class="metrics">'+items.map(([k,v])=>'<div><small>'+esc(k)+'</small><b>'+esc(v)+'</b></div>').join('')+'</div>'
 const detail=(h,t)=>'<details><summary>'+h+'</summary><p>'+t+'</p></details>'
-const tabrow=()=>'<div class="steps">'+order.map((s,i)=>'<button data-step="'+i+'"><span>0'+(i+1)+'</span>'+s+'</button>').join('')+'</div><div id="steptext"></div>'
+const signs=[
+ [' +----+.',' | === |',' | --  |',' | --- |',' +-----+'],
+ ['    ___ ','  _(_$_)',' (_$_)==','  ===[ ]','  ======'],
+ ['   /\\   ','  /  \\  ',' < /  > ','  \\_V/  ','   \\/   '],
+ ['  ____  ',' /__ /| ','|  + | |','|___|/  ','        '],
+ [' +-----+',' |    /|',' | \\ / |',' |  V  |',' +-----+']
+]
+const tabrow=()=>'<div class="steps">'+order.map((s,i)=>'<button data-step="'+i+'"><pre aria-hidden="true">'+esc(signs[i].join('\n'))+'</pre><div><span>0'+(i+1)+'</span>'+s+'</div></button>').join('')+'</div><div id="steptext"></div>'
 function setStep(i){
  const [h,p,url,label]=flow[i]
  $$('[data-step]').forEach((b,n)=>b.setAttribute('aria-pressed',String(i===n)))
  $('#steptext').innerHTML='<div><h3>'+h+'</h3><p>'+p+'</p></div>'+btn(url,label,true)
 }
-function ideas(count=6){return '<div class="ideas">'+presets.slice(0,count).map(([n,c,s],i)=>'<a href="post/?idea='+i+'"><small>'+c+'</small><h3>'+n+'</h3><p>'+s+'</p><span class="link">Use this brief</span></a>').join('')+'</div>'}
+function ideas(count=6){return '<div class="ideas">'+presets.slice(0,count).map(([n,c,s],i)=>'<a href="post/?idea='+i+'">'+diagram(['workspace','offer','projects','communities','deliveries','guide'][i])+'<small>'+c+'</small><h3>'+n+'</h3><p>'+s+'</p><span class="link">Use this brief</span></a>').join('')+'</div>'}
 const questions=[
  ['Is this a token sale?','No. Developers publish product ideas. Representatives of existing meme communities propose grants in USDC. There is no sale of tokens, ownership or investment returns.'],
  ['Who can publish?','You need a GitHub account to post a record. The same account must complete later actions. You can read, compare, save and draft without signing in.'],
@@ -65,12 +122,67 @@ const questions=[
  ['Can I edit or remove a post?','The first submitted version is recorded in a public Git history. Editing or closing a GitHub issue does not update it. Close an unmatched proposal and post a correction. Never include secrets, private contact details or personal data.']
 ]
 const faq=(n=questions.length)=>questions.slice(0,n).map(x=>detail(...x)).join('')
+
+// The planner and review lists are private worksheets. Neither can create ledger events.
+const checks={
+ builder:['Describe a specific user and what they should be able to do.','Link to prior work or a public prototype.','Define how each milestone will be tested and who owns the result.','Set a build duration and an offer closing date.'],
+ sponsor:['Check the developer’s prior releases and ownership of the linked account.','Verify the mint and publish the community’s funding decision.','Name the treasury signer and agree on the budget and payment dates.','Confirm a reviewer can test each deliverable before the offer expires.'],
+ handoff:['Open the exact release or commit that was submitted.','Reproduce the acceptance test in a clean environment.','Check the license, documentation, maintenance and access handover.','Approve or request changes with a reproducible example.'],
+ receipt:['Verify the transaction succeeded with finalized status.','Compare the full recipient address and USDC mint with the agreed details.','Check the actual balance increase against the milestone amount.','Confirm receipt only after settlement. Flag incorrect details for correction.']
+}
+function checklist(k,name,ref='guide'){
+ const key='check-'+ref+'-'+k,done=get(key,[])
+ return '<details class="checklist" data-list="'+key+'"><summary>'+name+' <small>'+done.length+' / '+checks[k].length+'</small></summary><p>Personal checklist · saved on this browser only.</p>'+checks[k].map((v,i)=>'<label><input type="checkbox" value="'+i+'" '+(done.includes(i)?'checked':'')+'><span>'+v+'</span></label>').join('')+'</details>'
+}
+function handbook(){
+ return '<section id="review-lists"><div class="subcap">Practical checklists</div><h2>What to check at each stage</h2>'+checklist('builder','Before publishing a proposal')+checklist('sponsor','Before making an offer')+checklist('handoff','Before approving the work')+checklist('receipt','Before confirming payment')+'</section>'
+}
+function paths(){
+ return '<section class="paths"><div><div class="subcap">For developers</div><h2>Bring a product idea</h2><p>Start with a problem a group of holders shares. Set a price, show previous work and choose a community that can help you deliver.</p>'+btn('post/','Post a project',true)+'</div><div><div class="subcap">For communities</div><h2>Find a builder</h2><p>Bring your existing token, a public funding decision and a reviewer. Compete on grant terms, distribution and support for the product.</p>'+btn('projects/','Browse proposals',true)+'</div></section>'
+}
+function planner(){
+ return '<section id="planner"><div class="subcap">Grant planner</div><h2>What would each milestone cost?</h2><p>Try a sample budget for a two-stage project. Adjust the split to see how much each approved release would earn.</p><div class="plan"><div><label>Grant in USDC<input id="plan-amount" type="number" min="1" max="10000000" step="1" value="2500"></label><label>First milestone <output id="ratio"></output><input id="plan-split" type="range" min="1" max="99" value="40"></label><small>Local estimate only. No payment or offer is submitted.</small></div><div><div id="plan-result" aria-live="polite"></div><a id="plan-start" class="btn" href="post/">Use split in a new proposal</a></div></div></section>'
+}
+function budget(){
+ const a=$('#plan-amount').valueAsNumber,share=$('#plan-split').valueAsNumber
+ const valid=Number.isSafeInteger(a)&&a>=1&&a<=10000000
+ $('#ratio').textContent=share+'%'
+ $('#plan-result').innerHTML=valid?['Prototype','Release'].map((v,i)=>'<div class="between"><small>0'+(i+1)+' / '+v+' · '+(i?100-share:share)+'%</small><strong>'+money(a*(i?100-share:share)/100)+'</strong></div>').join(''):'<p class="error">Use a whole grant between 1 and 10,000,000 USDC.</p>'
+ $('#plan-start').hidden=!valid
+ if(valid)$('#plan-start').href='post/?budget='+a+'&share='+share
+}
+function planSeed(){
+ const a=Number(q.get('budget')),share=Number(q.get('share'))
+ if(!Number.isSafeInteger(a)||a<1||a>10000000||!Number.isSafeInteger(share)||share<1||share>99)return null
+ return {budget:a,steps:[{share,goal:'Publish a testable prototype'},{share:100-share,goal:'Deliver the release and handover guide'}]}
+}
+document.addEventListener('input',e=>{
+ if(e.target.matches('#plan-amount,#plan-split'))budget()
+ const panel=e.target.closest('[data-list]')
+ if(panel){
+  const checked=[...panel.querySelectorAll('input:checked')].map(i=>Number(i.value))
+  if(!put(panel.dataset.list,checked))say('Unable to save this checklist.')
+  panel.querySelector('summary small').textContent=checked.length+' / '+panel.querySelectorAll('input').length
+ }
+})
+function table(p){
+ const offers=p.offers.filter(o=>active(o))
+ if(offers.length<2||p.closed||p.chosen)return ''
+ const cell=o=>'<td><a href="'+openLink(p.id)+'#bid-'+o.id+'" class="link">'+esc(o.d.community)+'</a></td>'
+ const row=(name,fn)=>'<tr><th scope="row">'+name+'</th>'+offers.map(o=>'<td>'+fn(o)+'</td>').join('')+'</tr>'
+ return '<div class="compare" role="region" aria-label="Available offers compared" tabindex="0"><table><thead><tr><th>Available bids</th>'+offers.map(cell).join('')+'</tr></thead><tbody>'+row('Offer',o=>money(o.d.amount))+row('Versus request',o=>(o.d.amount>p.d.budget?'+':'')+money(o.d.amount-p.d.budget))+p.d.steps.map((m,i)=>row('Milestone '+(i+1)+' · '+m.share+'%',o=>money(o.d.amount*m.share/100))).join('')+row('Valid until',o=>utc(o.until))+row('Representative',o=>profile(o.who))+row('Mandate',o=>ext(o.d.proof,'Review source'))+'</tbody></table></div>'
+}
+function activity(){
+ const current=log.filter(e=>['select','approve','submit','confirm'].includes(e.t)).slice(-4).reverse()
+ return current.length?'<div class="recent">'+current.map(e=>'<div class="between entry"><div><a class="link" href="'+openLink(e.d.project)+'">'+esc(prop(e.d.project).d.title)+'</a><p>'+({select:'Partner chosen',approve:'Work approved',submit:'Work submitted',confirm:'Receipt acknowledged'}[e.t])+' · '+esc(e.who)+'</p></div><small>'+utc(e.at)+' · '+source(e.id)+'</small></div>').join('')+'</div>':''
+}
+
 function home(){
- return '<div class="workshop"><canvas id="yard" tabindex="0" aria-label="Crane game. Use left and right arrows and press Space to drop the coin."></canvas><div class="intro"><h1>First the meme.<br>Then the product.</h1><p>Developers pitch what they want to build. Meme communities compete to fund it. The developer chooses a partner.</p><div class="go">'+btn('post/','Post a project')+btn('projects/','Explore projects',true)+'</div><div class="origin">'+ext('https://x.com/toly/status/1810289097849651667','Inspired by @toly’s Reverse ICO idea')+'</div></div><div class="controls"><span id="playstatus" aria-live="polite">Move the crane. Drop the coin.</span><div><button data-crane="-10" aria-label="Left">←</button><button data-crane="10" aria-label="Right">→</button><button data-crane="drop">Drop</button><button id="pause">Pause</button></div></div></div><div class="how">'+tabrow()+'</div><div class="wrap home"><section><div class="between"><h2>Open proposals</h2>'+btn('projects/','All projects',true)+'</div>'+meter()+'<div id="latest"></div></section><section><h2>What could you build?</h2><p>Starting points for your own proposal. These briefs have no sponsor attached.</p>'+ideas(3)+'</section><section><h2>From offer to release</h2><div id="progress"></div></section><section><h2>Before you start</h2>'+faq(4)+'<div class="go">'+btn('guide/','Read the full guide',true)+'</div></section></div>'
+ return '<div class="workshop"><canvas id="yard" tabindex="0" aria-label="Crane game. Use left and right arrows and press Space to drop the coin."></canvas><div class="intro"><div class="kicker">Reverse ICO marketplace</div><h1>First the meme.<br>Then the product.</h1><p>Developers pitch what they want to build. Meme communities compete to fund it. The developer chooses a partner.</p><div class="go">'+btn('post/','Post a project')+btn('projects/','Explore projects',true)+'</div><div class="origin">'+ext('https://x.com/toly/status/1810289097849651667','Inspired by @toly’s Reverse ICO idea')+'</div></div><div class="controls" role="group" aria-label="Crane game controls"><span id="playstatus" aria-live="polite">Drop the coin on the blue pad.</span><div><button data-crane="-10" aria-label="Left">←</button><button data-crane="10" aria-label="Right">→</button><button data-crane="drop">Drop</button><button id="pause">Pause</button></div></div></div><div class="how">'+tabrow()+'</div><div class="wrap home"><section><div class="subcap">Marketplace</div><div class="between"><h2>Open proposals</h2>'+btn('projects/','All projects',true)+'</div>'+meter()+'<div id="latest"></div></section>'+paths()+'<section><div class="subcap">Starter briefs</div><h2>What could you build?</h2><p>Starting points for your own proposal. These briefs have no sponsor attached.</p>'+ideas(3)+'</section>'+planner()+'<section><div class="subcap">Public records</div><h2>From offer to release</h2><div id="progress"></div></section><section><h2>Before you start</h2>'+faq(4)+'<div class="go">'+btn('guide/','Read the full guide',true)+'</div></section></div>'
 }
 function guide(){
  return scope('Field guide','How BidBrick works','A developer brings the idea. Existing communities compete to help make it real. No new coin is required.',
- '<section>'+tabrow()+'</section><section class="prose"><h2>Where it started</h2><p>On July 8, 2024, '+ext('https://x.com/toly/status/1810289097849651667','@toly proposed')+' turning the ICO sequence around. Instead of a team selling tokens to finance an idea, existing meme communities would compete to fund a team. This independent project explores that idea.</p><h2>01 / A strong brief</h2><p>Name the user and the problem. State what is out of scope, who owns the work, what can be tested and how long the build should take. A link to prior work helps sponsors assess the builder.</p><h2>02 / A credible offer</h2><p>Provide the mint, a link to an official community vote or authorization, the total budget and any resources or conditions. Sponsors and developers use separate GitHub accounts. Different accounts do not prove independent control. The same mint may have several representatives.</p><h2 id="select">03 / Picking a partner</h2><p>Compare the amount, the mandate and the long-term fit. Verify links with a known channel. Check who can actually move treasury funds. The builder chooses one valid offer, even if it is smaller. New bids stop after selection. Open windows and offer validity run independently in 24-hour days.</p><h2>04 / Review and revision</h2><p>Milestone shares add up to 100% of the chosen grant. Submit a public release, demo or commit and describe how to reproduce it. The sponsor can approve or request another version. Each review names the exact submission.</p><h2 id="payment">05 / Direct payment</h2><p>For a 1,000 USDC grant with 30% and 70% milestones, the agreed amounts are 300 and 700 USDC. This is an example. After approval the sponsor pays directly and records the Solana transaction signature. The builder checks the recipient, amount, finality and correct USDC mint before confirming receipt. If the details do not match, flag the transaction with a reason. The sponsor can then supply a different signature. The board records these statements, not proof of an audited transfer. It never requests a seed phrase or handles money.</p><h2>What goes on the record?</h2><p>Review your form here, then confirm the prefilled issue on GitHub. Use the original title and JSON exactly as provided. The board checks the account ID, deadline and event order. Your entry appears after the public workflow accepts it. '+ext(repo+'/actions/workflows/records.yml','Check submissions')+' or '+ext(repo+'/tree/market-data','download the ledger')+'. If a record is rejected, review the rules and submit again.</p></section><section><h2>Frequently asked questions</h2>'+faq()+'</section><section><h2>Start with a brief</h2>'+ideas()+'</section>')
+ '<section>'+tabrow()+'</section><section class="prose"><h2>Where it started</h2><p>On July 8, 2024, '+ext('https://x.com/toly/status/1810289097849651667','@toly proposed')+' turning the ICO sequence around. Instead of a team selling tokens to finance an idea, existing meme communities would compete to fund a team. This independent project explores that idea.</p><h2>01 / A strong brief</h2><p>Name the user and the problem. State what is out of scope, who owns the work, what can be tested and how long the build should take. A link to prior work helps sponsors assess the builder.</p><h2>02 / A credible offer</h2><p>Provide the mint, a link to an official community vote or authorization, the total budget and any resources or conditions. Sponsors and developers use separate GitHub accounts. Different accounts do not prove independent control. The same mint may have several representatives.</p><h2 id="select">03 / Picking a partner</h2><p>Compare the amount, the mandate and the long-term fit. Verify links with a known channel. Check who can actually move treasury funds. The builder chooses one valid offer, even if it is smaller. New bids stop after selection. Open windows and offer validity run independently in 24-hour days.</p><h2>04 / Review and revision</h2><p>Milestone shares add up to 100% of the chosen grant. Submit a public release, demo or commit and describe how to reproduce it. The sponsor can approve or request another version. Each review names the exact submission.</p><h2 id="payment">05 / Direct payment</h2><p>For a 1,000 USDC grant with 30% and 70% milestones, the agreed amounts are 300 and 700 USDC. This is an example. After approval the sponsor pays directly and records the Solana transaction signature. The builder checks the recipient, amount, finality and correct USDC mint before confirming receipt. If the details do not match, flag the transaction with a reason. The sponsor can then supply a different signature. The board records these statements, not proof of an audited transfer. It never requests a seed phrase or handles money.</p><h2>What goes on the record?</h2><p>Review your form here, then confirm the prefilled issue on GitHub. Use the original title and JSON exactly as provided. The board checks the account ID, deadline and event order. Your entry appears after the public workflow accepts it. '+ext(repo+'/actions/workflows/records.yml','Check submissions')+' or '+ext(repo+'/tree/market-data','download the ledger')+'. If a record is rejected, review the rules and submit again.</p></section>'+handbook()+'<section><h2>Frequently asked questions</h2>'+faq()+'</section>'+planner()+'<section><h2>Start with a brief</h2>'+ideas()+'</section>')
 }
 
 const prop=id=>data.projects.get(Number(id))
@@ -134,11 +246,11 @@ function project(p){
   row+='<div class="panelmid"><small>Milestone '+(p.stage+1)+' / '+d.steps.length+' · '+money(amountDue(p))+'</small><h3>'+esc(d.steps[p.stage].goal)+'</h3><p>Next action by '+profile(['submit','confirm'].includes(next)?p.who:o.who)+'</p><div class="go">'+act(next)+(b==='Review'?act('revise'):b==='Confirm receipt'?act('dispute'):'')+'</div></div>'
  }
  const compare=p.offers.filter(a=>a!==o)
- return '<div class="wrap"><a class="link" href="projects/">All projects</a>'+heading(esc(d.category)+' · '+b,esc(d.title),esc(d.summary))+'<div class="between"><div>By '+profile(p.who)+' · '+source(p.id)+' · '+ext(d.work,'Past work')+'</div><div class="go"><button class="btn" data-save="'+p.id+'">'+(saved.includes(p.id)?'Saved':'Save')+'</button><button class="btn" data-copy>Copy link</button>'+(b==='Open'?btn('offer/?id='+p.id,'Make an offer'):'')+'</div></div>'+meter()+metrics([['Requested',money(d.budget)],['Timeline',d.duration+' days'],['Milestones',d.steps.length],o?['Target delivery',utc(p.start+d.duration*days)]:['Offer window ends',utc(p.until)]])+'<div class="two"><div><h2>Project scope</h2><p class="pre">'+esc(d.scope)+'</p></div><div><h2>Milestones</h2>'+d.steps.map((m,i)=>'<div class="entry"><small>'+String(i+1).padStart(2,'0')+' · '+m.share+'% · '+money((o?.d.amount??d.budget)*m.share/100)+(i<p.stage?' · Receipt confirmed':i===p.stage&&o?' · '+b:'')+'</small><div>'+esc(m.goal)+'</div></div>').join('')+'</div></div><section>'+row+'</section><section><h2>'+(o?'Other offers':'Compare offers')+'</h2><p>Offers are public statements, not deposits. Verify each representative and funding source independently.</p>'+(compare.length?'<div class="bids">'+compare.map(a=>bid(a,p)).join('')+'</div>':empty('No '+(o?'other ':'')+'offers','Each valid proposal from a community is listed here.'))+'</section><section><h2>Project log</h2>'+p.history.slice().reverse().map(entry).join('')+'</section>'+(!p.closed?'<section><h3>Manage this project</h3><p>GitHub account ownership is checked when the record is processed. Only authorized actions appear on the board.</p><div class="go">'+(can?act('cancel')+(b==='Expired'?act('extend'):''):act('exit'))+'</div></section>':'')+'</div>'
+ return '<div class="wrap"><a class="link" href="projects/">All projects</a>'+heading(esc(d.category)+' · '+b,esc(d.title),esc(d.summary))+'<div class="between"><div>By '+profile(p.who)+' · '+source(p.id)+' · '+ext(d.work,'Past work')+'</div><div class="go"><button class="btn" data-save="'+p.id+'">'+(saved.includes(p.id)?'Saved':'Save')+'</button><button class="btn" data-copy>Copy link</button>'+(b==='Open'?btn('offer/?id='+p.id,'Make an offer'):'')+'</div></div>'+meter()+metrics([['Requested',money(d.budget)],['Timeline',d.duration+' days'],['Milestones',d.steps.length],o?['Target delivery',utc(p.start+d.duration*days)]:['Offer window ends',utc(p.until)]])+'<div class="two"><div><h2>Project scope</h2><p class="pre">'+esc(d.scope)+'</p></div><div><h2>Milestones</h2>'+d.steps.map((m,i)=>'<div class="entry"><small>'+String(i+1).padStart(2,'0')+' · '+m.share+'% · '+money((o?.d.amount??d.budget)*m.share/100)+(i<p.stage?' · Receipt confirmed':i===p.stage&&o?' · '+b:'')+'</small><div>'+esc(m.goal)+'</div></div>').join('')+'</div></div><section>'+row+'</section><section><h2>'+(o?'Other offers':'Compare offers')+'</h2><p>Offers are public statements, not deposits. Verify each representative and funding source independently.</p>'+table(p)+(compare.length?'<div class="bids">'+compare.map(a=>bid(a,p)).join('')+'</div>':empty('No '+(o?'other ':'')+'offers','Each valid proposal from a community is listed here.'))+'</section><section><h2>Personal checklist</h2>'+(o?checklist('handoff','Delivery review',p.id+'-'+p.stage)+checklist('receipt','Payment review',p.id+'-'+p.stage):checklist('sponsor','Offer readiness',p.id))+'</section><section><h2>Project log</h2>'+p.history.slice().reverse().map(entry).join('')+'</section>'+(!p.closed?'<section><h3>Manage this project</h3><p>GitHub account ownership is checked when the record is processed. Only authorized actions appear on the board.</p><div class="go">'+(can?act('cancel')+(b==='Expired'?act('extend'):''):act('exit'))+'</div></section>':'')+'</div>'
 }
 function bid(o,p){
  const d=o.d,s=p.chosen===o?'Selected':o.withdrawn?'Withdrawn':p.chosen||p.closed?'Not selected':active(o)?'Available':'Expired'
- return '<article class="bid">'+tag(s)+'<h3>'+esc(d.community)+'</h3><p>'+profile(o.who)+' · '+source(o.id)+'</p><strong>'+money(d.amount)+'</strong><p class="pre">'+esc(d.terms)+'</p><p>'+sol(d.mint)+' · '+ext(d.proof,'Authority link')+'</p><small>Offer expiry · '+utc(o.until)+'</small>'+(s==='Available'?'<div class="go">'+act('select',o.id)+act('withdraw',o.id)+'</div>':'')+'</article>'
+ return '<article class="bid" id="bid-'+o.id+'">'+tag(s)+'<h3>'+esc(d.community)+'</h3><p>'+profile(o.who)+' · '+source(o.id)+'</p><strong>'+money(d.amount)+'</strong><p class="pre">'+esc(d.terms)+'</p><p>'+sol(d.mint)+' · '+ext(d.proof,'Authority link')+'</p><small>Offer expiry · '+utc(o.until)+'</small>'+(s==='Available'?'<div class="go">'+act('select',o.id)+act('withdraw',o.id)+'</div>':'')+'</article>'
 }
 function workspace(){
  return scope('Private to this browser','Workspace','Your drafts and bookmarks stay on this device. Public activity is looked up by GitHub handle.',
@@ -155,6 +267,7 @@ function workspaceRows(){
 
 const dialog=$('#review')
 const draftKey=page==='post'?'project':'offer:'+id
+let replaceDraft=page==='post'&&(planSeed()||q.has('idea'))&&get('drafts',{}).project
 function field(n,title,value='',type='text',max=100,min=1,hint=''){
  const v=esc(value),a=' required name="'+n+'" '+(type==='number'?'min="'+min+'" max="'+max+'" step="1"':'maxlength="'+max+'" minlength="'+min+'"')
  return '<label>'+title+(hint?'<small>'+hint+'</small>':'')+(type==='area'?'<textarea '+a+' rows="'+(max>500?6:3)+'">'+v+'</textarea>':'<input type="'+type+'" '+a+' value="'+v+'">')+'</label>'
@@ -168,12 +281,13 @@ function editor(p){
  const a=q.has('idea')?presets[Number(q.get('idea'))]:null
  const template=!!a&&!offer&&Array.isArray(a)
  if(template)d={title:a[0],category:a[1],summary:a[2],scope:a[3],steps:[{goal:a[4],share:40},{goal:a[5],share:60}]}
+ if(!offer&&!template&&planSeed())d=planSeed()
  const body=offer?
  '<h2>Community details</h2>'+field('community','Community name',d.community,'text',52,2)+field('mint','Solana token mint',d.mint,'text',44,32,'Check the full address on Solscan before submitting.')+field('proof','Public mandate or governance vote',d.proof,'url',300,1,'Link to an HTTPS page showing who can speak for the community.')+'<h2>Grant terms</h2><div class="pair">'+field('amount','Grant in USDC',d.amount,'number',10000000)+field('valid','Valid for (days)',d.valid??14,'number',90)+'</div>'+field('terms','Conditions and support',d.terms,'area',750,15,'Describe treasury approval, rights, support and any conditions on payment.') :
  '<h2>01 / The proposal</h2>'+field('title','Project name',d.title,'text',72,5)+'<label>Category<select name="category">'+options(categories)+'</select></label>'+field('summary','One-sentence pitch',d.summary,'area',180,12,'Who will use this and what will they be able to do?')+field('scope','Scope and deliverables',d.scope,'area',1100,24,'Include your implementation plan, limitations, ownership and maintenance.')+field('work','Prior work or portfolio',d.work,'url',300,1,'Public HTTPS link to a demo, repository or previous release.')+'<h2>02 / Funding and dates</h2>'+field('budget','Requested grant in USDC',d.budget,'number',10000000,1,'Whole USDC. Communities may offer a different amount.')+'<div class="pair">'+field('duration','Build time (days)',d.duration??30,'number',365)+field('window','Bidding window (days)',d.window??14,'number',90)+'</div><h2>03 / Milestones</h2><p>Define one to five testable outcomes. Split the final grant across them.</p><div id="milestones">'+(d.steps||[{share:100}]).map(milestone).join('')+'</div><div class="between"><button type="button" class="link" data-add>Add milestone</button><b id="total"></b></div>'
  const foot=offer?'You must use a different GitHub account from the builder. One live offer per account. Confirm treasury approval first.':'Your GitHub account will own this proposal. Use it to select a partner, submit work and confirm each payment.'
  return scope(offer?'Community / '+esc(p.d.title):'For developers',offer?'Make an offer':'Post a project',offer?'Propose a USDC grant and explain why your community is a good fit.':'Describe a real product you want to build. Let existing meme communities compete to fund it.',
- '<div class="editor"><form id="edit">'+body+'<div class="formend"><p class="error" role="alert"></p><button class="btn primary">Review '+(offer?'offer':'proposal')+'</button></div></form><aside><small>'+(offer?'Requested by @'+esc(p.who):'Project preview')+'</small><h3 id="preview"></h3><div id="breakdown"></div>'+(offer?'<p>'+money(p.d.budget)+' requested · '+p.d.duration+' days</p>'+btn(openLink(p.id),'View scope',true):'')+'<p id="saveinfo">'+(template?'Editing a template. Changes replace the current proposal draft.':get('drafts',{})[draftKey]?'Draft restored.':'Drafts save on this device.')+'</p><h3>Public record</h3><p>'+foot+'</p><p>Publishing requires a final confirmation on GitHub. Accepted records remain public. Do not include private information.</p><a class="link" href="guide/" target="_blank" rel="noopener">Read the rules</a></aside></div>')
+ '<div class="editor"><form id="edit">'+body+'<div class="formend"><p class="error" role="alert"></p><button class="btn primary">Review '+(offer?'offer':'proposal')+'</button></div></form><aside><small>'+(offer?'Requested by @'+esc(p.who):'Project preview')+'</small><h3 id="preview"></h3><div id="breakdown"></div>'+(offer?'<p>'+esc(p.d.summary)+'</p><p>'+money(p.d.budget)+' requested · '+p.d.duration+' days</p>'+btn(openLink(p.id),'View scope',true):'')+'<p id="saveinfo">'+(template||(!offer&&planSeed())?'New brief. Editing replaces the current proposal draft.':get('drafts',{})[draftKey]?'Draft restored.':'Drafts save on this device.')+'</p><h3>Public record</h3><p>'+foot+'</p><p>Publishing requires a final confirmation on GitHub. Accepted records remain public. Do not include private information.</p><a class="link" href="guide/" target="_blank" rel="noopener">Read the rules</a></aside></div>')
 }
 function capture(){
  let f=new FormData($('#edit')),d=Object.fromEntries(f)
@@ -195,16 +309,22 @@ function preview(save){
   $('[data-add]').disabled=steps.length>=5
  }
  if(save){
+  if(replaceDraft){
+   if(!confirm('Replace your existing proposal draft with this one? Cancel to keep the old draft.')){
+    location.replace(new URL('post/',document.baseURI));return
+   }
+   replaceDraft=false
+  }
   const ok=put('drafts',{...get('drafts',{}),[draftKey]:d})
   $('#saveinfo').textContent=ok?'Draft saved on this device.':'Draft could not be saved.'
-  if(ok&&q.has('idea'))history.replaceState(null,'',location.pathname)
+  if(ok&&(q.has('idea')||planSeed()))history.replaceState(null,'',location.pathname)
  }
 }
 function initForm(){
  const f=$('#edit')
- if(page==='post')f.elements.category.value=(q.has('idea')?presets[Number(q.get('idea'))]?.[1]:get('drafts',{}).project?.category)||categories[0]
+ if(page==='post'&&!planSeed())f.elements.category.value=(q.has('idea')?presets[Number(q.get('idea'))]?.[1]:get('drafts',{}).project?.category)||categories[0]
  f.oninput=()=>preview(true)
- f.onsubmit=e=>{e.preventDefault();preview(true);review(page==='post'?'project':'offer',capture(),f)}
+ f.onsubmit=e=>{e.preventDefault();preview(true);if(replaceDraft)return;review(page==='post'?'project':'offer',capture(),f)}
  preview(false)
 }
 function review(t,x,f){
@@ -249,12 +369,15 @@ function paint(){
  if(page==='home'){
   let open=list.filter(p=>state(p)==='Open')
   $('#latest').innerHTML=open.length?open.slice(0,4).map(card).join(''):empty('No open proposals','Bring your product idea to the board or browse the starter briefs below.',pitch())
-  $('#progress').innerHTML=metrics([['Projects',list.length],['Offers',log.filter(e=>e.t==='offer').length],['Matched',list.filter(p=>p.chosen).length],['Completed',list.filter(p=>p.closed==='Completed').length]])+btn('deliveries/','Track deliveries',true)
+  $('#progress').innerHTML=metrics([['Projects',list.length],['Offers',log.filter(e=>e.t==='offer').length],['Matched',list.filter(p=>p.chosen).length],['Completed',list.filter(p=>p.closed==='Completed').length]])+activity()+btn('deliveries/','Track deliveries',true)
  }else if(page==='workspace')workspaceRows()
  else if(['project','offer'].includes(page)){
   const p=prop(id)
   if(!p)main.innerHTML=scope('Marketplace','Project unavailable','Check the project number. New submissions may still be processing.',meter()+btn('projects/','Browse projects'))
-  else if(page==='project')main.innerHTML=project(p)
+  else if(page==='project'){
+    main.innerHTML=project(p)
+    if(/^#bid-[0-9]+$/.test(location.hash))document.getElementById(location.hash.slice(1))?.scrollIntoView()
+  }
   else if(state(p)!=='Open')main.innerHTML=scope('Bidding closed',esc(p.d.title),'This project is no longer taking offers.',btn(openLink(id),'View project'))
   else {main.innerHTML=editor(p);initForm()}
  }else showRows()
@@ -289,14 +412,15 @@ async function refresh(){
  syncLabel('Read '+utc(Date.now()).slice(11))
 }
 $('#appbar').innerHTML='<header class="appbar"><a class="brand" href="./">'+pic+esc(cfg.name)+'</a><nav class="menubar" id="nav">'+menu+'</nav><div class="right">'+(cfg.mint?'<button type="button" class="tool" data-ca>CA '+esc(cfg.mint.slice(0,4))+'…'+esc(cfg.mint.slice(-4))+'</button>':'<span class="tool off" title="$'+esc(cfg.ticker)+' has not launched">CA: TBA</span>')+(cfg.x?'<a class="tool" href="'+esc(cfg.x)+'" aria-label="BidBrick on X" title="@UseBidBrick" rel="noopener noreferrer" target="_blank">'+icon+'</a>':'<button class="tool" disabled title="X account pending" aria-label="X account pending">'+icon+'</button>')+'<button class="tool menu" aria-controls="nav" aria-expanded="false">Menu</button></div></header>'
-$('#foot').innerHTML='<div class="wrap"><div><a class="brand" href="./">'+pic+esc(cfg.name)+'</a><p>Every bid lays a brick.</p><p>'+(cfg.mint?'':'$'+esc(cfg.ticker)+' has not launched. ')+'Grants are arranged directly between participants.</p></div><div class="links"><a href="guide/">How it works</a>'+ext(repo,'GitHub')+ext(repo+'/tree/market-data','Public records')+'</div></div>'
+$('#foot').innerHTML='<div class="wrap"><div><a class="brand" href="./">'+pic+esc(cfg.name)+'</a><p>Every bid lays a brick.</p><p>'+(cfg.mint?'':'$'+esc(cfg.ticker)+' has not launched. ')+'Grants are arranged directly between participants.</p></div><div class="links"><a href="guide/">How it works</a><a href="guide/#planner">Grant planner</a><a href="guide/#review-lists">Checklists</a>'+ext(repo,'GitHub')+ext(repo+'/tree/market-data','Public records')+'</div></div>'
 $('.skip').href=location.pathname+location.search+'#main'
-main.innerHTML=({home,projects,guide,workspace,post:()=>editor(null),communities:()=>scope('Sponsors','Communities','See who has made an offer. Entries are grouped by self-reported Solana mint. Verify authority before accepting any offer.',meter()+'<div class="filters"><input id="search" type="search" aria-label="Find communities" placeholder="Community, mint or GitHub username"></div><div id="results"></div>'),deliveries:()=>scope('Public record','Deliveries','Follow selections, releases, reviews and reported payments. Totals include only receipts acknowledged by builders.',meter()+'<div class="filters"><input type="search" id="search" aria-label="Search deliveries" placeholder="Project, sponsor or builder"></div><div id="results"></div>')})[page]?.()??'<div class="wrap">'+meter()+'</div>'
+main.innerHTML=({home,projects,guide,workspace,post:()=>editor(null),communities:()=>scope('Sponsors','Communities','See who has made an offer. Entries are grouped by self-reported Solana mint. Verify authority before accepting any offer.',meter()+'<div class="filters"><input id="search" type="search" aria-label="Find communities" placeholder="Community, mint or GitHub username"></div><div id="results"></div>'+planner()+'<section><h2>Representing a community</h2>'+checklist('sponsor','Prepare a funding decision')+'</section>'),deliveries:()=>scope('Public record','Deliveries','Follow selections, releases, reviews and reported payments. Totals include only receipts acknowledged by builders.',meter()+'<div class="filters"><input type="search" id="search" aria-label="Search deliveries" placeholder="Project, sponsor or builder"></div><div id="results"></div><section><h2>Review a milestone</h2>'+checklist('handoff','Acceptance checks')+checklist('receipt','Payment checks')+'</section>')})[page]?.()??'<div class="wrap">'+meter()+'</div>'
+if($('#planner'))budget()
 if($('#steptext'))setStep(0)
 if(page==='post')initForm()
 if(page==='workspace')workspaceRows()
 if(page==='home')workshop()
-if(location.hash&&page==='guide')document.getElementById(location.hash.slice(1))?.scrollIntoView()
+if(location.hash&&['guide','communities','home'].includes(page))document.getElementById(location.hash.slice(1))?.scrollIntoView()
 document.addEventListener('input',e=>{
  if(e.target.closest('.filters')&&ready&&page!=='workspace'){current=1;showRows()}
  if(e.target.id==='handle')workspaceRows()

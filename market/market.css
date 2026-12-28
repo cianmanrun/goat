@@ -202,7 +202,7 @@ dl{margin-bottom:22px}
  #walletButton[data-connected=no]::after{content:'Wallet';font-size:12px}
  #walletButton[data-connected=yes]{font-size:11px;padding-inline:4px}
 }
-@media(max-width:375px){
+@media(max-width:425px){
  .appbar .brand{font-size:0!important;gap:0}.appbar .brand img{width:29px}
  .appbar .right{gap:4px}
 }

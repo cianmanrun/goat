@@ -1,12 +1,13 @@
 name: Record public marketplace submission
 on:
+  workflow_dispatch:
   issues:
     types: [opened]
 permissions:
   contents: write
 jobs:
   record:
-    if: (startsWith(github.event.issue.title, '[BidBrick/') || startsWith(github.event.issue.title, '[RIC/')) && github.event.issue.user.type == 'User'
+    if: github.event_name == 'workflow_dispatch' || (startsWith(github.event.issue.title, '[BidBrick/') || startsWith(github.event.issue.title, '[RIC/')) && github.event.issue.user.type == 'User'
     runs-on: ubuntu-latest
     timeout-minutes: 3
     steps:
@@ -20,6 +21,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
+      - run: npm ci --ignore-scripts --no-fund --no-audit
+      - if: github.event_name == 'workflow_dispatch'
+        run: npm test
       - name: Check identity and transition then append
         run: |
           set -eu
@@ -28,13 +32,19 @@ jobs:
           for attempt in 1 2 3 4 5; do
             git -C records fetch origin market-data
             git -C records switch --detach FETCH_HEAD
-            node pages/record.mjs
-            git -C records add market.json
+            if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then
+              node pages/health.mjs
+              git -C records add health.json
+            else
+              node pages/record.mjs
+              git -C records add market.json status
+            fi
             git -C records diff --cached --quiet && exit 0
-            git -C records commit -m "Record issue #$NUMBER"
+            git -C records commit -m "BidBrick data update ${NUMBER:-health}"
             if git -C records push origin HEAD:market-data; then exit 0; fi
             sleep $((attempt*2))
           done
           exit 1
         env:
+          SOLANA_RPC_URL: ${{ secrets.SOLANA_RPC_URL }}
           NUMBER: ${{ github.event.issue.number }}

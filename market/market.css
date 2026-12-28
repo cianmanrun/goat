@@ -171,3 +171,14 @@ dl{margin-bottom:22px}
 @media(min-width:961px){.bids:has(>article:nth-child(2):last-child){grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:799px){.steps{display:grid;grid-template-columns:repeat(2,1fr)}.steps button:last-child{grid-column:span 2}.steps span{display:inline-block;font-size:12px;margin:0 6px 0 0}}
 @media(max-width:380px){.steps span{display:none}}
+
+#contract{display:contents}
+.contract-full,.wallet,.bill dd,#contractStatus{overflow-wrap:anywhere;white-space:normal}
+.wallet,.bill dd{font-family:monospace;font-size:14px;line-height:1.55}
+.bill dd{margin:4px 0 16px}
+.bill dt{opacity:.7}
+#code{display:block;width:min(280px,100%);height:auto;image-rendering:pixelated;margin:24px auto}
+#track input{flex:1;min-width:140px;max-width:100%}
+#track{flex-wrap:wrap}
+#foot .wrap>div{min-width:0}
+@media(max-width:480px){#contract .tool{font-size:11px;padding-inline:4px}}

@@ -1,3 +1,5 @@
 _site/
 __pycache__/
 .stop-local
+
+node_modules/

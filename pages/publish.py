@@ -14,6 +14,7 @@ def build():
     shutil.copyfile(next((static/'chunks').glob('*.css')),out/'theme/chunks/goat.css')
     for f in src.iterdir():
         if f.is_file() and f.suffix in ('.svg','.mjs','.css'):shutil.copyfile(f,out/f.name)
+    shutil.copyfile('node_modules/qrcode-generator/dist/qrcode.mjs',out/'qr.mjs')
     template=(src/'index.html').read_text(encoding='utf8')
     for path,title in routes.items():
         folder=out/path

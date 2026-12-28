@@ -34,10 +34,10 @@ export function clean(t,x){
     check(Array.isArray(x.steps)&&x.steps.length>0&&x.steps.length<=5,'Define one to five milestones.')
     const steps=x.steps.map(m=>({goal:field(m.goal,120,5),share:number(m.share,1,100)}))
     check(steps.reduce((s,m)=>s+m.share,0)===100,'Milestone shares must add up to 100%.')
-    return {title:field(x.title,72,5),category:x.category,summary:field(x.summary,180,12),scope:field(x.scope,1100,24),work:url(x.work),budget:number(x.budget,1,10000000),duration:number(x.duration,1,365),window:number(x.window,1,90),steps}
+    return {recipient:b58(x.recipient,32),title:field(x.title,72,5),category:x.category,summary:field(x.summary,180,12),scope:field(x.scope,1100,24),work:url(x.work),budget:number(x.budget,1,10000000),duration:number(x.duration,1,365),window:number(x.window,1,90),steps}
   }
   const ref={project:number(x.project,1,2147483647)}
-  if(t==='offer')return {...ref,community:field(x.community,52,2),mint:b58(x.mint,32),proof:url(x.proof),amount:number(x.amount,1,10000000),terms:field(x.terms,750,15),valid:number(x.valid,1,90)}
+  if(t==='offer')return {...ref,payer:b58(x.payer,32),community:field(x.community,52,2),mint:b58(x.mint,32),proof:url(x.proof),amount:number(x.amount,1,10000000),terms:field(x.terms,750,15),valid:number(x.valid,1,90)}
   if(['withdraw','select'].includes(t))return {...ref,offer:number(x.offer,1,2147483647),note:field(x.note,380,3)}
   if(t==='extend')return {...ref,window:number(x.window,1,90)}
   if(['cancel','exit'].includes(t))return {...ref,note:field(x.note,380,5)}
@@ -47,6 +47,17 @@ export function clean(t,x){
   if(t==='payment')return {...step,sig:b58(x.sig,64)}
   if(t==='dispute')return {...step,note:field(x.note,380,5),payment:number(x.payment,1,2147483647)}
   return {...step,payment:number(x.payment,1,2147483647)}
+}
+export {b58 as base58}
+export const USDC='EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v'
+export function invoice(p){
+  check(!p.closed&&p.phase==='Awaiting payment'&&p.approval,'Payment needs an approved milestone.')
+  const cents=p.chosen.d.amount*p.d.steps[p.stage].share
+  const amount=Math.floor(cents/100)+'.'+String(cents%100).padStart(2,'0')
+  const memo=['BidBrick',p.id,p.stage+1,p.approval].join('-')
+  const {recipient}=p.d
+  const url='solana:'+recipient+'?amount='+amount+'&spl-token='+USDC+'&memo='+memo
+  return {memo,recipient,payer:p.chosen.d.payer,amount,raw:BigInt(cents)*10000n,url}
 }
 export function amountDue(p,i=p.stage){
   const cents=p.chosen.d.amount*p.d.steps[i].share
@@ -76,6 +87,7 @@ export function replay(events){
         const own=p.uid===uid, sponsor=p.chosen?.uid===uid
         const phase=state(p,at)
         if(t==='offer'){
+          check(d.payer!==p.d.recipient,'The sponsor and builder must use different wallets.')
           check(!own&&phase==='Open','Only other accounts can bid on an open project.')
           check(!p.offers.some(o=>o.uid===uid&&active(o,at)),'Withdraw your existing offer before replacing it.')
           p.offers.push({...e,until:at+d.valid*days})
@@ -105,15 +117,19 @@ export function replay(events){
             p.submission=id;p.phase='Review'
           }else if(t==='approve'||t==='revise'){
             check(sponsor&&phase==='Review'&&d.submission===p.submission,'Only the selected sponsor may review the current submission.')
+            if(t==='approve'){p.approval=id;p.approvedAt=at}
             p.phase=t==='approve'?'Awaiting payment':'Changes requested'
           }else if(t==='payment'){
             check(sponsor&&phase==='Awaiting payment'&&!payments.has(d.sig),'Only the sponsor can attach an unused transaction after approval.')
+            const proof=raw.chain
+            check(proof&&Number.isSafeInteger(proof.slot)&&proof.slot>0&&Number.isSafeInteger(proof.blockTime)&&proof.blockTime>=Math.floor(p.approvedAt/1000)&&proof.blockTime<=Math.floor(at/1000)+30,'Missing or stale mainnet confirmation.')
+            e.chain={slot:proof.slot,blockTime:proof.blockTime}
             payments.add(d.sig);p.payment=id;p.phase='Confirm receipt'
           }else if(t==='dispute'){
             check(own&&phase==='Confirm receipt'&&d.payment===p.payment,'Only the builder can flag the latest receipt.')
-            p.phase='Awaiting payment'
+            p.phase='Receipt flagged'
           }else{
-            check(t==='confirm'&&own&&phase==='Confirm receipt'&&d.payment===p.payment,'Only the builder can confirm the current receipt.')
+            check(t==='confirm'&&own&&['Confirm receipt','Receipt flagged'].includes(phase)&&d.payment===p.payment,'Only the builder can confirm the current receipt.')
             p.stage++
             if(p.stage===p.d.steps.length)p.closed='Completed'
             else p.phase='Building'

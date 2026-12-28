@@ -2,10 +2,10 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {replay,days,state,fromIssue,amountDue,clean} from '../market/core.mjs'
 const now=Date.now()
-const project={title:'Test project',category:'Games',summary:'Make a test game.',scope:'Implement and test a browser game',work:'https://example.org/',budget:400,duration:3,window:3,steps:[{goal:'Pass tests',share:100}]}
-const offer={community:'Sponsor',mint:'1'.repeat(31)+'2',proof:'https://example.org/',amount:399,terms:'Provide all of the artwork',valid:7}
+const project={recipient:'1'.repeat(31)+'3',title:'Test project',category:'Games',summary:'Make a test game.',scope:'Implement and test a browser game',work:'https://example.org/',budget:400,duration:3,window:3,steps:[{goal:'Pass tests',share:100}]}
+const offer={payer:'1'.repeat(31)+'4',community:'Sponsor',mint:'1'.repeat(31)+'2',proof:'https://example.org/',amount:399,terms:'Provide all of the artwork',valid:7}
 const sig='1'.repeat(63)+'2'
-const e=(id,t,uid,d={},at=now)=>({id,t,uid,who:'actor'+uid,d:{project:1,step:1,note:'A public explanation.',...d},at})
+const e=(id,t,uid,d={},at=now)=>({id,t,uid,chain:t==='payment'?{slot:123,blockTime:Math.floor(at/1000)}:undefined,who:'actor'+uid,d:{project:1,step:1,note:'A public explanation.',...d},at})
 const first=e(1,'project',1,project),second=e(2,'offer',2,offer),pick=e(3,'select',1,{offer:2})
 const pair=[first,second,pick]
 const delivery={delivery:'https://example.org/demo'}
@@ -62,11 +62,11 @@ test('multi-stage terms and duplicate receipts',()=>{
  assert.equal(x.rejected.length,1)
  assert.equal(state(x.projects.get(1)),'Awaiting payment')
 })
-test('builder can request corrected payment without overwriting history',()=>{
+test('flagging a payment never generates another invoice',()=>{
  const earlier=records.slice(0,8)
  const flag=e(9,'dispute',1,{payment:8})
  assert.equal(replay([...earlier,{...flag,uid:2}]).rejected.length,1)
- const a=[...earlier,flag,e(10,'payment',2,{sig:'1'.repeat(63)+'3'}),e(11,'confirm',1,{payment:10})]
+ const a=[...earlier,flag,e(10,'payment',2,{sig:'1'.repeat(63)+'3'}),e(11,'confirm',1,{payment:8})]
  assert.equal(state(run(a)),'Completed')
- assert.equal(run(a).history.filter(e=>e.t==='payment').length,2)
+ assert.equal(run(a).history.filter(e=>e.t==='payment').length,1)
 })

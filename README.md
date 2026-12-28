@@ -4,7 +4,7 @@
 
 [@UseBidBrick](https://x.com/UseBidBrick) · [Open the marketplace](https://cianmanrun.github.io/goat/) · [Guide](https://cianmanrun.github.io/goat/guide/) · [Public record](https://github.com/cianmanrun/goat/tree/market-data)
 
-First the meme. Then the product. Developers propose products and existing communities compete to fund them. Inspired by [Anatoly Yakovenko's Reverse ICO idea](https://x.com/toly/status/1810289097849651667). Independent project. The planned ticker is $BIDBRICK. The token has not launched.
+First the meme. Then the product. Developers propose products and existing communities compete to fund them. Inspired by [Anatoly Yakovenko's Reverse ICO idea](https://x.com/toly/status/1810289097849651667). Independent project. The planned ticker is $BIDBRICK. The current release pointer lives in the market-data branch.
 
 ## Use
 
@@ -13,19 +13,32 @@ First the meme. Then the product. Developers propose products and existing commu
 3. Community representatives can make competing offers citing a Solana mint, proof of their mandate, amount, terms and expiry. Builders can choose any still-valid offer, even after bidding closes.
 4. The builder submits work. The selected sponsor approves or requests changes. For each approved milestone the sponsor pays directly and posts a transaction signature. The builder can flag a mistake or acknowledge receipt.
 
-This is a public coordination board. It does not escrow, send or verify funds. A GitHub account does not establish community authority. A syntactically valid address or transaction is not evidence of a transfer. Verify identities, links, voting authority, token, recipient and terms independently. Report spam via GitHub. Never publish sensitive data. Drafts and bookmarks use localStorage, visible to scripts on the same origin.
+This is a public coordination board. It verifies approved direct USDC receipts using finalized Solana mainnet data. BidBrick never holds funds or signs a payment. A GitHub account does not establish community authority. A syntactically valid address or transaction is not evidence of a transfer. Verify identities, links, voting authority, token, recipient and terms independently. Report spam via GitHub. Never publish sensitive data. Drafts and bookmarks use localStorage, visible to scripts on the same origin.
 
 ## Development
 
-Use Python 3.10+ and Node 24. No package installation or credentials required. From a fresh checkout:
+Use Python 3.10+ and Node 24. No credentials required to build. From a fresh checkout:
 
-    node --test tests/*.test.mjs
+    npm ci --ignore-scripts
+    npm test
     python -B pages/publish.py
     python -m http.server 8080 --bind 127.0.0.1 --directory _site
 
 Open http://127.0.0.1:8080/ . Local builds read the same public data. Do not submit test issues against the public repository. Use an empty staging directory on each build.
 
-Pages deploys on pushes to main via .github/workflows/pages.yml. The original archive supplies only typography and CSS. Legacy scripts, pages, market data and addresses are excluded from the build. The new frontend lives in market/. The official X URL is configured in config.mjs. Set the mint there only after launch.
+Pages deploys on pushes to main via .github/workflows/pages.yml. The original archive supplies only typography and CSS. Legacy scripts, pages, market data and addresses are excluded from the build. The new frontend lives in market/. The official X URL is configured in config.mjs. The mint comes from token.json in the market-data branch. Run the following from a trusted machine with GitHub CLI write access. The public page contains no publishing credentials.
+
+    python -B pages/contract.py STATUS
+    python -B pages/contract.py <MAINNET_MINT>
+    python -B pages/contract.py TBA
+
+The last command clears the pointer. Publishing checks the network and initialized SPL mint, then performs a conditional GitHub write and checks public visibility. Confirm the exact official address independently. A valid mint does not establish project ownership. Active tabs poll every 1.25 seconds. GitHub cache and network delays vary. Hidden tabs check again on return. No Pages redeployment is needed.
+
+## Payments and operations
+
+Use standard Solana owner addresses, with a dedicated signing wallet for the sponsor. Review the public addresses before publishing. After approval the sponsor can open a Solana Pay request or scan the QR. Check the recipient, sender, USDC mint, amount and memo before approving. Only direct SPL transfers with the exact milestone memo immediately before the transfer are accepted. The action verifies finality, signer, token program, instruction, timestamp, amounts and balance deltas. It checks the signature has never been used in the ledger. It cannot enforce delivery, guarantee funds or reverse payments. Read the full terms and review community authority before working or paying.
+
+Look up the GitHub issue number in Workspace to see the result and workflow link. For delays, wait for finalization and retry the same signature. Never send another transfer to resolve a lookup failure. A flagged receipt pauses the project until the builder acknowledges the original receipt or a participant ends the partnership. If RPC capacity is limited, set the optional SOLANA_RPC_URL repository Actions secret to a trusted HTTPS mainnet provider. Running the records workflow manually tests the ledger, mint pointer, dependencies and mainnet connection and writes health.json only. Public RPC and GitHub services have rate limits and no guaranteed response time.
 
 ## Record processing
 

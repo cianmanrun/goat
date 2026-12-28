@@ -182,3 +182,28 @@ dl{margin-bottom:22px}
 #track{flex-wrap:wrap}
 #foot .wrap>div{min-width:0}
 @media(max-width:480px){#contract .tool{font-size:11px;padding-inline:4px}}
+
+#walletButton{color:var(--blue);border-color:currentColor;white-space:nowrap}
+#walletDialog p,#walletDialog dd,#review dd{overflow-wrap:anywhere}
+#walletDialog dd{margin:4px 0 12px;font-family:monospace}
+.wallet-option{display:flex;width:100%;justify-content:flex-start;gap:12px;margin:10px 0}
+.wallet-option img{border-radius:5px}
+#chooseWallet{margin:4px 0 18px}
+.bill [role=status]{display:grid;justify-items:start;gap:12px;overflow-wrap:anywhere}
+.bill [hidden]{display:none}
+.bill .go{margin:18px 0}
+@media(min-width:1261px) and (max-width:1540px){
+ .appbar{grid-template-columns:auto 1fr auto;gap:10px}.appbar .right{grid-column:3;gap:6px}
+ .menubar{display:flex;justify-content:center;gap:12px}.menubar a{font-size:14px;padding-inline:4px}
+}
+@media(max-width:610px){
+ .appbar{padding-inline:10px}.appbar .right{gap:5px}
+ #walletButton[data-connected=no]{font-size:0}
+ #walletButton[data-connected=no]::after{content:'Wallet';font-size:12px}
+ #walletButton[data-connected=yes]{font-size:11px;padding-inline:4px}
+}
+@media(max-width:375px){
+ .appbar .brand{font-size:0!important;gap:0}.appbar .brand img{width:29px}
+ .appbar .right{gap:4px}
+}
+@media(max-width:350px){.appbar{padding-inline:4px}.appbar .tool{padding-inline:3px;min-width:26px}}

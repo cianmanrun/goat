@@ -79,6 +79,7 @@ export function replay(events){
       number(at,1,8640000000000000)
       check(/^[a-zA-Z0-9-]{1,39}$/.test(who),'Invalid account.')
       const d=clean(t,raw.d),e={id,uid,who,t,at,d}
+      if(raw.binding&&(t==='project'||t==='offer'))e.binding=raw.binding
       if(t==='project'){
         projects.set(id,{...e,until:at+d.window*days,offers:[],stage:0,history:[e]})
       }else{

@@ -1,11 +1,22 @@
+import {ownership,checkProof} from '../client/proof.mjs'
+import {generateKeyPairSync,sign} from 'node:crypto'
+import {getBase58Decoder,getBase58Encoder} from '@solana/kit'
+import {buildTransfer,verifySigned} from '../client/payment.mjs'
+const keys=[null,...[1,2].map(()=>generateKeyPairSync('ed25519'))]
+const owner=i=>getBase58Decoder().decode(keys[i].publicKey.export({format:'der',type:'spki'}).subarray(-32))
+async function stamp(t,d,uid){
+ const x={issued:time*1000,nonce:crypto.randomUUID().replaceAll('-','')}
+ const bytes=await ownership(t,d,{...x,uid,who:'actor'+uid})
+ return {...x,signature:sign(null,bytes,keys[uid].privateKey).toString('base64')}
+}
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {USDC,invoice,replay} from '../market/core.mjs'
+import {USDC,invoice,replay,clean} from '../market/core.mjs'
 import {pointer} from '../market/live.mjs'
 import {SPL,MEMO,verifyTransfer} from '../pages/solana.mjs'
 import {processIssue} from '../pages/record.mjs'
 
-const recipient='1'.repeat(31)+'3',payer='1'.repeat(31)+'6',sig='1'.repeat(63)+'7'
+const recipient=owner(1),payer=owner(2),sig='1'.repeat(63)+'7'
 const time=1770000000
 const p={id:1,d:{steps:[{share:33},{share:67}],recipient},stage:0,chosen:{d:{amount:17,payer}},phase:'Awaiting payment',approval:5,approvedAt:time*1000}
 const e={at:time*1000+2000,d:{sig}}
@@ -60,7 +71,12 @@ test('public intake through two accounts and a verified payment, user-supplied c
  for(const [t,uid,details] of rows){
   const d={step:1,project:1,note:'Submitted a test.',...details}
   const fence=String.fromCharCode(96).repeat(3)
-  const issue={number:records.length+1,user:{type:'User',id:uid,login:'actor'+uid},title:'[BidBrick/'+t+'] test',created_at:new Date(time*1000+(t==='payment'||t==='confirm'?2000:0)).toISOString(),body:fence+'json\n'+JSON.stringify({bidbrick:1,t,d,chain:{slot:77}})+'\n'+fence}
+  const binding=['project','offer'].includes(t)?await stamp(t,clean(t,d),uid):undefined
+  const issue={number:records.length+1,user:{type:'User',id:uid,login:'actor'+uid},title:'[BidBrick/'+t+'] test',created_at:new Date(time*1000+(t==='payment'||t==='confirm'?2000:0)).toISOString(),body:fence+'json\n'+JSON.stringify({bidbrick:1,t,d,binding,chain:{slot:77}})+'\n'+fence}
+  if(binding){
+    assert.match((await processIssue({...issue,user:{...issue.user,id:555}},records,rpc)).reason,/proof/)
+    assert.match((await processIssue({...issue,body:issue.body.replace(binding.nonce,'000')},records,rpc)).reason,/proof/)
+  }
   if(t==='payment')assert.match((await processIssue(issue,records,fn=>fn(()=>({...transfer(),slot:0})))).reason,/time/)
   const result=await processIssue(issue,records,rpc)
   assert.ok(result.log,result.reason)
@@ -69,4 +85,26 @@ test('public intake through two accounts and a verified payment, user-supplied c
  }
  assert.equal(records[5].chain.slot,123)
  assert.equal(replay(records).projects.get(1).stage,1)
+})
+
+test('ownership binds the amount, wallet, issue time and GitHub identity',async()=>{
+ const event={uid:2,who:'actor2',at:time*1000,t:'offer',d:{amount:8,payer}}
+ const proof=await stamp(event.t,event.d,2)
+ assert.deepEqual(await checkProof(event,proof),proof)
+ for(const patch of [{at:event.at+1800001},{who:'different'},{d:{payer:recipient,amount:8}},{d:{payer,amount:80}}]){
+  await assert.rejects(checkProof({...event,...patch},proof))
+ }
+})
+test('payment accepts the exact signed bytes only, including optional ATA creation',async()=>{
+ const block={blockhash:'1'.repeat(32),lastValidBlockHeight:12}
+ const plan=await buildTransfer(bill,block,true)
+ assert.ok(Buffer.from(plan.message).includes(Buffer.from(getBase58Encoder().encode(MEMO))))
+ assert.ok(Buffer.from(plan.message).includes(Buffer.from(bill.memo)))
+ const sig=sign(null,plan.message,keys[2].privateKey)
+ const bytes=plan.bytes.slice()
+ bytes.set(sig,1)
+ assert.equal(await verifySigned(plan,payer,bytes),getBase58Decoder().decode(sig))
+ await assert.rejects(verifySigned(await buildTransfer(bill,block,false),payer,bytes))
+ bytes[2]^=1
+ await assert.rejects(verifySigned(plan,payer,bytes))
 })

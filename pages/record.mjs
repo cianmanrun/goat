@@ -1,3 +1,4 @@
+import {checkProof} from '../client/proof.mjs'
 import {readFileSync,writeFileSync,mkdirSync} from 'node:fs'
 import {fromIssue,replay} from '../market/core.mjs'
 import {validate,Invalid} from './solana.mjs'
@@ -7,6 +8,13 @@ export async function processIssue(issue,data,rpc){
  try{e=fromIssue(issue)}catch{return {reason:'Invalid submission. Use the original BidBrick form, title and JSON.'}}
  const existing=data.find(r=>r.id===e.id)
  if(existing)return {log:data,project:existing.d.project||existing.id}
+ if(e.t==='project'||e.t==='offer'){
+  try{
+   const payload=JSON.parse(issue.body.trim().slice(7,-3))
+   e.binding=await checkProof(e,payload.binding)
+   if(data.some(v=>v.binding?.nonce===e.binding.nonce))return {reason:'This wallet proof was already used. Review the original submission.'}
+  }catch{return {reason:'Wallet proof missing, expired or mismatched. Sign the unchanged record again with the correct wallet and GitHub account.'}}
+ }
  const before=replay(data)
  if(before.rejected.length)throw Error('Ledger validation failed')
  const p=before.projects.get(e.d.project)

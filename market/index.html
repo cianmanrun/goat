@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#141413">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self' https://api.github.com https://raw.githubusercontent.com https://ntfy.sh; img-src 'self' data:; object-src 'none'; frame-src 'none'; base-uri 'self'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self' https://api.github.com https://raw.githubusercontent.com https://ntfy.sh https://api.mainnet-beta.solana.com https://solana-rpc.publicnode.com; img-src 'self' data:; object-src 'none'; frame-src 'none'; base-uri 'self'; form-action 'none'">
 <base href="__BASE__">
 <title>__TITLE__</title>
 <meta property="og:site_name" content="BidBrick">
@@ -20,6 +20,7 @@
 <div id="appbar"></div>
 <main id="main" tabindex="-1"><noscript>Enable JavaScript to read the marketplace. All records are also on <a href="https://github.com/cianmanrun/goat/issues">GitHub</a>.</noscript></main>
 <footer id="foot"></footer>
+<dialog id="walletDialog" aria-labelledby="walletTitle"></dialog>
 <dialog id="review"></dialog>
 <div id="notice" role="status"></div>
 <script type="module" src="app.mjs"></script>

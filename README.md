@@ -9,7 +9,7 @@ First the meme. Then the product. Developers propose products and existing commu
 ## Use
 
 1. Draft a project with acceptance criteria and percentage milestones. Choose a bidding window and requested USDC grant.
-2. Submit a public issue using the form's prefilled link. Keep the title and JSON intact. The GitHub account that opens the issue owns the proposal. Check the [workflow](https://github.com/cianmanrun/goat/actions/workflows/records.yml) if a record is missing. After processing, refresh the board. GitHub caching may delay updates.
+2. Connect the receiving wallet or sponsoring wallet, review the form and sign the free ownership message for your GitHub username. Submit a public issue using the form's prefilled link. Keep the title and JSON intact. The GitHub account that opens the issue owns the proposal. Check the [workflow](https://github.com/cianmanrun/goat/actions/workflows/records.yml) if a record is missing. After processing, refresh the board. GitHub caching may delay updates.
 3. Community representatives can make competing offers citing a Solana mint, proof of their mandate, amount, terms and expiry. Builders can choose any still-valid offer, even after bidding closes.
 4. The builder submits work. The selected sponsor approves or requests changes. For each approved milestone the sponsor pays directly and posts a transaction signature. The builder can flag a mistake or acknowledge receipt.
 
@@ -33,6 +33,14 @@ Pages deploys on pushes to main via .github/workflows/pages.yml. The original ar
     python -B pages/contract.py TBA
 
 The last command clears the pointer. Publishing checks the network and initialized SPL mint, then performs a conditional GitHub write and checks public visibility. Confirm the exact official address independently. A valid mint does not establish project ownership. Active tabs listen for an invalidation via ntfy.sh and re-read the GitHub API. Only GitHub can provide the address. The relay sees client IPs and carries only a refresh signal. A periodic check and a check when returning to the tab cover missed notifications. GitHub cache and network delays vary. Hidden tabs check again on return. No Pages redeployment is needed.
+
+## Wallet integration
+
+Use a Solana Wallet Standard browser extension or mobile wallet browser. Connecting shares the selected address. The client does not request a key or seed. Disconnect using the address button. A previously granted account can be restored in this tab when the extension already exposes it. Switches clear the current session.
+
+New proposals and bids require a message signature. The canonical message covers the project origin, GitHub numeric ID and login, wallet, action, a SHA-256 digest of the normalized submission, nonce and 30-minute expiry. The public workflow verifies the signature against the actual issue author and rejects replayed nonces. This proves wallet control at signing time. Check community representation and available funds independently.
+
+The Pay with wallet flow requires solana:signTransaction. It verifies the latest published approval, checks recent sponsor memos, previews a mainnet transaction and checks the exact wallet-signed bytes before broadcasting. The sponsor pays network fees and any explicitly listed USDC account setup cost. The transaction signature is saved locally before sending to help recover after interruption. After finality, use Attach transaction and publish the GitHub record. A duplicate check covers the last 100 wallet signatures and local pending transfers. It cannot prevent independent transfers on other devices. Always check wallet history before retrying. Solana Pay remains a separate option.
 
 ## Payments and operations
 
